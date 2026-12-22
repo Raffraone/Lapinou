@@ -6,7 +6,7 @@
 :root{--bg:#161b18;--pan:#1f2622;--pan2:#2a332e;--line:#3a453f;--ink:#eef1ea;--dim:#aebbb2;--gold:#ffd27a;--carrot:#f29a4a;--red:#e2554a;--ok:#86c98d}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button{font:inherit;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;min-height:40px;touch-action:manipulation;white-space:nowrap}
 button:hover{background:#36413a}button:active,button.on{background:#e7efdd;color:#17211a}
 button:disabled{opacity:.45;cursor:default}
@@ -68,11 +68,13 @@ footer button{flex:none}footer .sep{flex:none;width:1px;background:var(--line);m
 footer .build{border-color:#6d5a3a}
 dialog{background:#1d2521;color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(620px,calc(100vw - 20px));max-height:calc(100dvh - 30px);padding:20px;overflow:auto}
 dialog::backdrop{background:#000a}
+dialog.fallback{position:fixed;inset:0;margin:auto;z-index:25;box-shadow:0 0 0 100vmax #000a}
+#err{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#5a1d17;color:#fff;padding:10px 12px;border-radius:10px;font:12px/1.4 monospace;white-space:pre-wrap}
 dialog h2{margin:0 0 10px;font:600 24px Georgia,serif}
 dialog p,dialog li{color:#cdd6cf;line-height:1.55}
 .list{width:100%;border-collapse:collapse;font-size:13px}.list td,.list th{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left}.list tr[data-id]{cursor:pointer}.list tr[data-id]:hover{background:#2a332e}
 .coll{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.coll div{background:var(--pan2);border-radius:9px;padding:9px;font-size:13px}.coll div.no{opacity:.45}
-#home{width:100%;height:100%;max-width:none;max-height:none;border-radius:0;border:0;background:radial-gradient(ellipse at 50% 10%,#3a5a36,#141b16 75%);padding:max(24px,env(safe-area-inset-top)) 16px 24px}
+#home{position:fixed;inset:0;z-index:30;margin:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;border:0;background:radial-gradient(ellipse at 50% 10%,#3a5a36,#141b16 75%);padding:max(24px,env(safe-area-inset-top)) 16px 24px}
 #home[open]{display:flex}
 #home article{margin:auto;width:min(860px,100%);text-align:center}
 #home h1{font:700 clamp(38px,7vw,60px) Georgia,serif;margin:0;letter-spacing:.04em}
@@ -120,6 +122,10 @@ dialog p,dialog li{color:#cdd6cf;line-height:1.55}
 </article></dialog>
 
 <script>
+addEventListener('error',e=>{let b=document.getElementById('err');if(!b){b=document.createElement('div');b.id='err';document.body.appendChild(b)}b.textContent='Erreur (à envoyer à Claude) : '+(e.message||e)+(e.lineno?' · ligne '+e.lineno:'')})
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()}
+function openDlg(d){if(d.open)return;if(typeof d.showModal==='function'){try{d.showModal();return}catch(e){}}d.classList.add('fallback');d.setAttribute('open','')}
+function closeDlg(d){if(typeof d.close==='function'&&!d.classList.contains('fallback')){try{d.close();return}catch(e){}}d.removeAttribute('open')}
 {
 const $=id=>document.getElementById(id), rand=Math.random, pick=a=>a[Math.floor(rand()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -828,8 +834,8 @@ function act(a,v,el){
  const r=sel&&byId(sel),m=menuMod&&mod(menuMod)
  switch(a){
  case'level':level=+v;document.querySelectorAll('#levels button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));break
- case'start':newGame(v,level);$('home').close();fit();renderAll();break
- case'continue':if(load()){$('home').close();fit();renderAll()}break
+ case'start':newGame(v,level);closeDlg($('home'));fit();renderAll();break
+ case'continue':if(load()){closeDlg($('home'));fit();renderAll()}break
  case'newgame':showHome();break
  case'zoom':zoomAt(+v,W/2,H/2);break
  case'fit':fit();break
@@ -868,14 +874,14 @@ function act(a,v,el){
  case'coll':collPanel();break
  case'guide':guide();break
  case'save':if(autosave())toast('Partie sauvegardée');else toast('Sauvegarde impossible dans ce navigateur');break
- case'closePanel':$('panel').close();break
- case'pickRabbit':{$('panel').close();const q=byId(+v);if(q){cam.x=q.x;cam.y=q.y;cam.z=Math.max(cam.z,1.2);openRabbit(q)}}break
+ case'closePanel':closeDlg($('panel'));break
+ case'pickRabbit':{closeDlg($('panel'));const q=byId(+v);if(q){cam.x=q.x;cam.y=q.y;cam.z=Math.max(cam.z,1.2);openRabbit(q)}}break
  }
  if(sel&&['vac','neut','vet','follow'].includes(a)){const q=byId(sel);if(q)openRabbit(q)}
  if(menuMod&&mod(menuMod)&&['clean','veg','fan','repair','paille','ombre','filet','grillage','unlink','water1'].includes(a))openMod(mod(menuMod))
  renderAll()
 }
-function panel(h){$('panelBody').innerHTML=h;if(!$('panel').open)$('panel').showModal()}
+function panel(h){$('panelBody').innerHTML=h;openDlg($('panel'))}
 function listPanel(only){
  const rs=s.rabbits.filter(r=>!only||r.home===only).sort((a,b)=>a.born-b.born)
  panel('<h2>Lapins ('+rs.length+')</h2><table class=list><tr><th>Nom</th><th>Âge</th><th>Pelage</th><th>État</th></tr>'+rs.map(r=>'<tr data-act=pickRabbit data-v='+r.id+'><td>'+esc(r.name)+' '+(r.sex==='M'?'♂':'♀')+'</td><td>'+ageTxt(r)+'</td><td><span class=sw style="background:'+r.coat.col+';box-shadow:inset 0 0 0 3px '+(r.coat.pt||r.coat.col)+'"></span>'+esc(r.coat.name)+'</td><td>'+Math.round(r.health)+' %'+(status(r).length?' · '+status(r)[0]:'')+'</td></tr>').join('')+'</table>')
@@ -985,7 +991,7 @@ const KEY='clapier-save-v1'
 function autosave(){try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(e){return false}}
 function hasSave(){try{return !!localStorage.getItem(KEY)}catch(e){return false}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1){s=d;recompute();logDirty=true;return true}}catch(e){}toast('Aucune sauvegarde lisible');return false}
-function showHome(){$('contBtn').hidden=!hasSave();if(!$('home').open)$('home').showModal()}
+function showHome(){$('contBtn').hidden=!hasSave();openDlg($('home'))}
 
 // ---------- boucle ----------
 let last=performance.now(),uiT=0
@@ -1004,13 +1010,15 @@ function loop(now){
  requestAnimationFrame(loop)
 }
 function start(data){
- renderRates()
+ renderRates();resize()
  if(data&&data.v===1&&data.rabbits){s=data;recompute();resize();fit();renderAll()}
  else showHome()
  requestAnimationFrame(loop)
 }
 window.claude?.hot?.snapshot?.(()=>s||{})
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null)
+let started=false
+const boot=d=>{if(started)return;started=true;start(d)}
+try{if(window.claude?.hot?.ready){window.claude.hot.ready(boot);setTimeout(()=>boot(window.claude?.hot?.data??null),1500)}else boot(window.claude?.hot?.data??null)}catch(e){boot(null)}
 }
 </script>
 </body></html>
