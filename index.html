@@ -1,0 +1,1016 @@
+<!DOCTYPE html><html lang=fr><head><meta charset=utf-8><title>Clapier</title>
+<meta name="claude:search" content="Jeu d’élevage de lapins en français : on part d’un couple, on construit clapiers, parcs, terriers et granges reliés par des tunnels, on gère foin, eau, chaleur, litière, maladies et prédateurs. Les pelages se transmettent par une vraie génétique et on complète une collection, puis on confie les lapereaux sevrés à l’adoption. Vue du dessus d’un jardin zoomable, adaptée au tactile, dans l’esprit d’une simulation de gestion type ant farm.">
+<meta name=viewport content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name=theme-color content="#1d2420">
+<style>
+:root{--bg:#161b18;--pan:#1f2622;--pan2:#2a332e;--line:#3a453f;--ink:#eef1ea;--dim:#aebbb2;--gold:#ffd27a;--carrot:#f29a4a;--red:#e2554a;--ok:#86c98d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;min-height:40px;touch-action:manipulation;white-space:nowrap}
+button:hover{background:#36413a}button:active,button.on{background:#e7efdd;color:#17211a}
+button:disabled{opacity:.45;cursor:default}
+button i{font-style:normal;color:var(--gold);margin-left:4px}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));background:var(--pan)}
+header strong{font:700 18px Georgia,serif;letter-spacing:.06em}
+#race{color:var(--dim);font-size:13px}
+#wallet{color:var(--gold);background:#3b3324;border-color:#7a6740;font-weight:650}
+#when{margin-left:auto;color:var(--dim);font-size:13px;text-align:right}
+#rates{display:flex;gap:4px}#rates button{min-width:42px;padding:6px 8px}
+@media(max-width:520px){#race{display:none}#when{font-size:12px;line-height:1.25}#rates{width:100%}#rates button{flex:1;min-width:0;min-height:36px}}
+</style>
+<header><strong>Clapier</strong><span id=race></span><button id=wallet data-act=bank>◉ 0</button><span id=when></span><div id=rates></div></header>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 290px;min-height:0}
+#stage{position:relative;min-height:0;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;background:#6f9a52}
+aside{overflow:auto;padding:4px 16px 16px;background:var(--pan);border-left:1px solid var(--line)}
+aside h3{font-size:12px;color:var(--dim);margin:14px 0 8px;font-weight:600}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.nums div{background:var(--pan2);border-radius:8px;padding:7px 4px;text-align:center;font-size:11px;color:var(--dim)}
+.nums b{display:block;font-size:17px;color:var(--ink)}
+#alerts div{padding:6px 9px;border-radius:7px;background:#3a2a22;color:#ffd3b8;margin-bottom:5px;font-size:13px;cursor:pointer}
+#alerts div.ok{background:#22352a;color:#bfe5c4;cursor:default}
+#log{font-size:12.5px;color:var(--dim);line-height:1.7}
+#pad{position:absolute;top:8px;left:8px;display:flex;gap:6px;z-index:3}
+#pad button{background:#1f2622e6;min-width:44px}
+.pop{position:absolute;left:8px;bottom:8px;width:min(350px,calc(100% - 16px));max-height:72%;overflow:auto;background:#18201cf5;border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:4;box-shadow:0 10px 30px #0009}
+.pop .hd{display:flex;align-items:center;gap:8px}.pop .hd strong{font-size:16px;flex:1}
+.pop .hd button{min-height:34px;padding:4px 10px}
+.pop .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pop .row button{flex:1 1 auto}
+.pop p{margin:6px 0;color:var(--dim);font-size:13px}
+.bar{display:grid;grid-template-columns:76px 1fr 34px;gap:6px;align-items:center;font-size:12px;color:var(--dim);margin:3px 0}
+.bar span{height:8px;border-radius:4px;background:#333d37;overflow:hidden}.bar span i{display:block;height:100%;border-radius:4px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;border:1px solid #0006;margin-right:4px}
+#banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#f2e6c9;color:#2a2116;border-radius:10px;padding:6px 8px 6px 14px;display:flex;gap:10px;align-items:center;z-index:5;font-weight:600;max-width:calc(100% - 16px)}
+#banner button{min-height:34px;padding:4px 10px;background:#2a2116;color:#fff;border:0}
+#toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:#2b1d1a;color:#ffc9b8;padding:8px 14px;border-radius:9px;z-index:6;font-size:13px;pointer-events:none;max-width:90%;text-align:center}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(120px,26dvh)}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<main><div id=stage><canvas id=cv></canvas>
+<div id=pad><button data-act=zoom data-v=1.35 aria-label=Zoomer>＋</button><button data-act=zoom data-v=0.74 aria-label=Dézoomer>−</button><button data-act=fit>Tout voir</button></div>
+<div id=banner hidden><span id=bannerTxt></span><button data-act=cancel>Annuler</button></div>
+<div id=toast hidden></div>
+<div id=card class=pop hidden></div>
+</div>
+<aside><h3>Élevage</h3><div class=nums id=nums></div><h3>À surveiller</h3><div id=alerts></div><h3>Journal</h3><div id=log></div></aside></main>
+
+<style>
+footer{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom));padding-left:max(12px,env(safe-area-inset-left));background:var(--pan);border-top:1px solid var(--line);scrollbar-width:thin}
+footer button{flex:none}footer .sep{flex:none;width:1px;background:var(--line);margin:0 3px}
+footer .build{border-color:#6d5a3a}
+dialog{background:#1d2521;color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(620px,calc(100vw - 20px));max-height:calc(100dvh - 30px);padding:20px;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 10px;font:600 24px Georgia,serif}
+dialog p,dialog li{color:#cdd6cf;line-height:1.55}
+.list{width:100%;border-collapse:collapse;font-size:13px}.list td,.list th{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left}.list tr[data-id]{cursor:pointer}.list tr[data-id]:hover{background:#2a332e}
+.coll{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.coll div{background:var(--pan2);border-radius:9px;padding:9px;font-size:13px}.coll div.no{opacity:.45}
+#home{width:100%;height:100%;max-width:none;max-height:none;border-radius:0;border:0;background:radial-gradient(ellipse at 50% 10%,#3a5a36,#141b16 75%);padding:max(24px,env(safe-area-inset-top)) 16px 24px}
+#home[open]{display:flex}
+#home article{margin:auto;width:min(860px,100%);text-align:center}
+#home h1{font:700 clamp(38px,7vw,60px) Georgia,serif;margin:0;letter-spacing:.04em}
+#home .sub{color:#cfe0c8;margin:6px 0 22px;font-size:17px}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;text-align:left}
+.pick{background:#1f2a22;border:1px solid #47584a;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.pick svg{display:block;width:100%;height:auto;background:linear-gradient(#a8d08a,#7fae5e)}
+.pick section{padding:18px;display:flex;flex-direction:column;flex:1}
+.pick h3{margin:0;font:italic 28px Georgia,serif}.pick small{color:var(--carrot);font-weight:700}
+.pick p{flex:1;margin:8px 0 14px;font-size:14px}
+.pick button{background:var(--carrot);color:#2a1606;border:0;font-weight:700;font-size:15px}
+#levels{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:0 0 20px}#levels span{color:#cfe0c8;font-weight:600;margin-right:4px}#levels button{min-width:0;padding:8px 12px;font-weight:600}
+#home .cont{margin-top:16px;background:transparent;border:1px solid #6f8574}
+@media(max-width:640px){.picks{grid-template-columns:1fr}.pick svg{max-height:130px}}
+</style>
+<footer>
+<button data-act=buy data-v=foin>+ Botte de foin<i>◉ 2</i></button>
+<button data-act=buy data-v=granules>+ Granulés<i>◉ 3</i></button>
+<button data-act=water>Remplir l’eau</button>
+<button data-act=cleanAll>Tout nettoyer</button>
+<span class=sep></span>
+<button class=build data-act=build data-v=clapier>+ Clapier<i>◉ 15</i></button>
+<button class=build data-act=build data-v=parc>+ Parc<i>◉ 20</i></button>
+<button class=build data-act=build data-v=terrier>+ Terrier<i>◉ 25</i></button>
+<button class=build data-act=build data-v=grange>+ Grange à foin<i>◉ 30</i></button>
+<button id=autoBtn data-act=auto>Abreuvoirs auto<i>◉ 30</i></button>
+<span class=sep></span>
+<button data-act=list>Lapins</button>
+<button data-act=coll>Collection</button>
+<button data-act=guide>Guide</button>
+<button data-act=save>Sauvegarder</button>
+<button data-act=newgame>Nouvelle partie</button>
+</footer>
+<dialog id=panel><button style="float:right" data-act=closePanel>Fermer</button><div id=panelBody></div></dialog>
+<dialog id=home><article>
+<h1>Clapier</h1><p class=sub>Élève tes lapins, du premier couple à la grande famille.</p>
+<div id=levels role=radiogroup aria-label="Niveau"><span>Niveau</span><button data-act=level data-v=1>1 · ◉ 20</button><button data-act=level data-v=2 class=on>2 · ◉ 60</button><button data-act=level data-v=3>3 · ◉ 120</button></div>
+<div class=picks>
+<div class=pick><svg viewBox="0 0 300 140" aria-hidden=true><ellipse cx=150 cy=124 rx=70 ry=9 fill="#0002"/><ellipse cx=140 cy=92 rx=52 ry=34 fill="#f6f2ea"/><circle cx=88 cy=104 r=9 fill="#fff"/><circle cx=188 cy=74 r=24 fill="#f6f2ea"/><ellipse cx=178 cy=34 rx=7 ry=26 fill="#f6f2ea" transform="rotate(-12 178 34)"/><ellipse cx=196 cy=34 rx=7 ry=26 fill="#f6f2ea" transform="rotate(10 196 34)"/><ellipse cx=196 cy=34 rx=3 ry=18 fill="#f2b9b4" transform="rotate(10 196 34)"/><circle cx=198 cy=70 r=3.5 fill="#c2333a"/><circle cx=211 cy=80 r=2.5 fill="#e69a9a"/></svg>
+<section><small>Mode accessible</small><h3>Néo-Zélandais</h3><p>Robuste et calme. Grandes portées de 6 à 10 lapereaux, supporte assez bien la chaleur. Idéal pour apprendre.</p><button data-act=start data-v=nz>Commencer avec un couple</button></section></div>
+<div class=pick><svg viewBox="0 0 300 140" aria-hidden=true><ellipse cx=150 cy=124 rx=58 ry=8 fill="#0002"/><ellipse cx=142 cy=96 rx=42 ry=29 fill="#8d6b4d"/><circle cx=101 cy=106 r=8 fill="#f3ece0"/><circle cx=182 cy=82 r=23 fill="#8d6b4d"/><ellipse cx=176 cy=96 rx=9 ry=25 fill="#6e5038" transform="rotate(18 176 96)"/><circle cx=193 cy=78 r=3.5 fill="#1e1612"/><circle cx=204 cy=88 r=2.5 fill="#d99a92"/></svg>
+<section><small>Mode exigeant</small><h3>Bélier nain</h3><p>Petit lapin aux oreilles tombantes. Petites portées, fragile face à la chaleur et aux problèmes de dents, mais très demandé à l’adoption.</p><button data-act=start data-v=belier>Commencer avec un couple</button></section></div>
+</div>
+<button class=cont id=contBtn data-act=continue hidden>Continuer la partie sauvegardée</button>
+</article></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id), rand=Math.random, pick=a=>a[Math.floor(rand()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const SEASONS=['Printemps','Été','Automne','Hiver'],SBASE=[14,24,12,3]
+const RACES={
+ nz:{name:'Néo-Zélandais',litter:[6,10],heat:27,price:6,dis:.75,teeth:1,size:1.1,lop:false,life:[7,10]},
+ belier:{name:'Bélier nain',litter:[3,6],heat:25,price:12,dis:1.25,teeth:1.7,size:.82,lop:true,life:[8,11]}}
+const TYPES={
+ clapier:{name:'Clapier',w:170,h:120,cap:4,cost:15,shelter:true},
+ parc:{name:'Parc',w:320,h:230,cap:6,cost:20},
+ terrier:{name:'Terrier',w:140,h:140,cap:3,cost:25,shelter:true},
+ grange:{name:'Grange à foin',w:180,h:130,cap:0,cost:30}}
+const P={foin:2,granules:3,legumes:2,nettoyage:0,vaccin:4,sterilisation:8,veto:6,ventilo:25,reparation:5,paille:2,ombre:10,filet:15,grillage:20,auto:30,tunnel:5}
+const PERS=['Curieux','Timide','Dominant','Calme','Joueur']
+const SICK={cocci:{name:'Coccidiose',dmg:.5},myxo:{name:'Myxomatose',dmg:1.1},vhd:{name:'Maladie hémorragique',dmg:3}}
+const NAMES={M:['Oscar','Filou','Gaston','Pompon','Biscuit','Marcel','Hugo','Câlin','Marius','Pilou','Gribouille','Léon','Choco','Moka','Panache','Basile','Titou','Nougat','Félix','Jules','Sésame','Caramel','Pépito','Lucien','Arthur','Ulysse','Bandit','Flocon','Tonnerre','Hector','Zéphyr','Popcorn','Barnabé','Edgar','Gustave','Igor'],
+ F:['Praline','Mirabelle','Noisette','Capucine','Clochette','Pâquerette','Violette','Cannelle','Luna','Perle','Myrtille','Prune','Olive','Rosie','Fleur','Vanille','Nina','Chipie','Bulle','Margot','Lilou','Iris','Cerise','Fraise','Coquelicot','Mimi','Paprika','Sucrette','Anémone','Hortense','Brindille','Pistache','Réglisse','Mousse','Églantine','Plume']}
+const WEAN=42 // sevrage en jours (6 semaines)
+const SPEEDS=[0,1,2,4,16,60],MOVE=[0,.45,.7,1,1.5,2]
+const WORLD={w:1800,h:1200}
+const COATS=['Agouti','Opale','Agouti chocolat','Lynx','Noir','Bleu','Havane','Lilas']
+const COLS={Agouti:'#8a6b4c',Opale:'#a39d91','Agouti chocolat':'#8e5f3d',Lynx:'#cdb8a0',Noir:'#2b2523',Bleu:'#6f7b87',Havane:'#5b3a27',Lilas:'#aa9ca4'}
+const RARE={Agouti:1,Noir:1,Opale:1.6,'Agouti chocolat':1.6,Bleu:1.6,Havane:1.6,Lynx:2.5,Lilas:2.5}
+const ALL_COATS=['Blanc aux yeux rouges','Himalayen',...COATS,...COATS.map(c=>c+' papillon'),...COATS.map(c=>'Charlie '+c.toLowerCase())]
+
+let level=2,s=null,speed=3,lastSpeed=3,sel=null,follow=false,menuMod=null,mode=null,ghost=null,cam={x:900,y:600,z:.6},W=0,H=0,dpr=1
+const cv=$('cv'),ctx=cv.getContext('2d')
+const decor={tufts:[],flowers:[]}
+for(let i=0;i<1100;i++)decor.tufts.push([rand()*WORLD.w,rand()*WORLD.h,rand()])
+for(let i=0;i<120;i++)decor.flowers.push([rand()*WORLD.w,rand()*WORLD.h,rand()])
+const TREES=[[60,90,90],[1740,130,100],[90,1120,95],[1720,1100,90],[960,30,80],[30,620,70],[1780,640,75]]
+
+// ---------- temps ----------
+const hour=()=>s.t%24, dayN=()=>Math.floor(s.t/24), season=()=>Math.floor((dayN()%360)/90)
+const isDay=()=>{const h=hour();return h>=7&&h<20}
+const ageD=r=>(s.t-r.born)/24
+function ambient(){
+ const se=season(),h=hour()
+ return SBASE[se]+5*Math.sin(2*Math.PI*(h-9)/24)+s.wx+(s.wave>0?5:0)-(s.snap>0?6:0)
+}
+function modTemp(m,amb){
+ if(m.type==='parc')return amb-(m.ombre&&isDay()&&amb>18?4:0)
+ if(m.type==='clapier'){let t=amb+(amb<10?3:0);if(m.paille&&amb<10)t+=8;if(m.fan&&!m.fanBroken&&amb>22)t-=6;return t}
+ if(m.type==='terrier')return 13+(amb-13)*.35
+ return amb
+}
+const hasBottle=m=>m.type==='clapier'||m.type==='parc'
+const frozen=m=>m.type==='parc'?m.temp<0:m.type==='clapier'?m.temp<-1:false
+const mod=id=>s.mods.find(m=>m.id===id)
+const byId=id=>s.rabbits.find(r=>r.id===id)
+function note(msg){s.log.unshift('J'+(dayN()+1)+' · '+msg);if(s.log.length>40)s.log.length=40;logDirty=true}
+
+// ---------- génétique ----------
+const LOCI=['A','B','C','D','E']
+function inherit(f,m){const g={};for(const k of LOCI)g[k]=[pick(f[k]),pick(m[k])];return g}
+function coat(g){
+ const has=(k,a)=>g[k].includes(a)
+ if(!has('C','C')&&!has('C','ch'))return{name:'Blanc aux yeux rouges',col:'#f5f2ea',rar:1,red:true}
+ const ag=has('A','A'),bl=has('B','B'),de=has('D','D')
+ const n=ag?(bl?(de?'Agouti':'Opale'):(de?'Agouti chocolat':'Lynx')):(bl?(de?'Noir':'Bleu'):(de?'Havane':'Lilas'))
+ const c=COLS[n],r=RARE[n]
+ if(!has('C','C'))return{name:'Himalayen',col:'#f4f0e6',pt:bl?(de?'#2b2523':'#6f7b87'):(de?'#5b3a27':'#aa9ca4'),rar:2.5,pat:'hima'}
+ const en=g.E.filter(x=>x==='En').length
+ if(en===2)return{name:'Charlie '+n.toLowerCase(),col:'#f6f3ec',pt:c,rar:r*2,pat:'charlie'}
+ if(en===1)return{name:n+' papillon',col:'#f6f3ec',pt:c,rar:r*1.4,pat:'pap'}
+ return{name:n,col:c,rar:r,ag}
+}
+const geneText=g=>LOCI.map(k=>g[k].join('/')).join(' · ')
+
+// ---------- création ----------
+function newName(sex){
+ const used=new Set(s.rabbits.map(r=>r.name))
+ const free=NAMES[sex].filter(n=>!used.has(n))
+ if(free.length)return pick(free)
+ return pick(NAMES[sex])+' '+(2+Math.floor(rand()*8))
+}
+function spot(m,pad=22){return{x:m.x+pad+rand()*(m.w-2*pad),y:m.y+pad+rand()*(m.h-2*pad)}}
+function makeRabbit(o){
+ const sex=o.sex||(rand()<.5?'M':'F'),m=mod(o.home),R=RACES[s.race]
+ const p=o.pos||spot(m)
+ const r={id:++s.uid,name:o.name||newName(sex),sex,born:o.born,genes:o.genes,home:o.home,sat:90,hyd:90,health:100,happy:70,teeth:0,hayDay:12,pers:pick(PERS),bonds:{},mother:o.mother||null,father:o.father||null,gen:o.gen||1,
+  life:(R.life[0]+rand()*(R.life[1]-R.life[0]))*360*24,x:p.x,y:p.y,tx:p.x,ty:p.y,ang:rand()*6.28,mode:'sit',timer:rand()*2,hop:0,litters:0}
+ r.coat=coat(r.genes)
+ s.rabbits.push(r)
+ if(!s.coll[r.coat.name]){s.coll[r.coat.name]=0;if(s.t>0)note('Nouveau pelage dans la collection : '+r.coat.name+' !')}
+ s.coll[r.coat.name]++
+ return r
+}
+function addMod(type,x,y){
+ const T=TYPES[type],n=s.mods.filter(m=>m.type===type).length+1
+ const m={id:++s.mid,type,name:T.name+(type==='grange'?'':' '+n),x,y,w:T.w,h:T.h,links:[],dirt:0,water:100,temp:15,grass:100,veg:[]}
+ s.mods.push(m);return m
+}
+function link(a,b){if(!a.links.includes(b.id))a.links.push(b.id);if(!b.links.includes(a.id))b.links.push(a.id)}
+
+function newGame(race,lv=2){
+ s={v:1,race,level:lv,t:8,uid:0,mid:0,money:[20,60,120][lv-1],hay:1200,pel:300,mods:[],rabbits:[],log:[],coll:{},wx:0,wave:0,snap:0,demand:1,born:0,dead:0,adopted:0,earned:0,autoWater:false,amb:15}
+ const c=addMod('clapier',560,500),p=addMod('parc',800,445);link(c,p)
+ const G=race==='nz'
+  ?[{A:['A','a'],B:['B','b'],C:['C','c'],D:['D','d'],E:['en','en']},{A:['a','a'],B:['B','b'],C:['C','c'],D:['D','d'],E:['En','en']}]
+  :[{A:['a','a'],B:['B','b'],C:['C','ch'],D:['D','d'],E:['En','en']},{A:['A','a'],B:['b','b'],C:['ch','c'],D:['d','d'],E:['en','en']}]
+ const m=makeRabbit({sex:'M',name:race==='nz'?'Oscar':'Filou',genes:G[0],home:c.id,born:-150*24})
+ const f=makeRabbit({sex:'F',name:race==='nz'?'Praline':'Mirabelle',genes:G[1],home:c.id,born:-140*24})
+ m.bonds[f.id]=f.bonds[m.id]=60
+ for(const q of s.mods)q.temp=modTemp(q,ambient())
+ note('Arrivée de '+m.name+' et '+f.name+' ('+RACES[race].name+').')
+ note('Astuce : sépare mâles et femelles pour contrôler les naissances.')
+ recompute()
+}
+
+// ---------- groupes ----------
+let G=[],gmap={}
+function recompute(){
+ G=[];gmap={};const seen={}
+ for(const m of s.mods){
+  if(!TYPES[m.type].cap||seen[m.id])continue
+  const g=[],st=[m.id];seen[m.id]=1
+  while(st.length){const q=mod(st.pop());if(!q)continue;g.push(q);for(const l of q.links)if(!seen[l]){seen[l]=1;st.push(l)}}
+  G.forEach(()=>0);const gi=G.length;G.push(g);g.forEach(q=>gmap[q.id]=gi)
+ }
+}
+const groupOf=r=>G[gmap[r.home]]||[mod(r.home)]
+function groupCtx(g){
+ const rs=s.rabbits.filter(r=>g.some(m=>m.id===r.home))
+ const load=rs.reduce((a,r)=>a+(ageD(r)<WEAN?.25:1),0),cap=g.reduce((a,m)=>a+TYPES[m.type].cap,0)
+ return{g,rs,load,cap,crowded:load>cap+.01,
+  parc:g.find(m=>m.type==='parc'&&m.grass>1),hasParc:g.some(m=>m.type==='parc'),
+  shelter:g.some(m=>TYPES[m.type].shelter),
+  bestT:g.reduce((b,m)=>Math.abs(m.temp-18)<Math.abs(b-18)?m.temp:b,g[0].temp),
+  vegMod:g.find(m=>m.veg.length),
+  water:g.filter(m=>hasBottle(m)&&m.water>1&&!frozen(m)).sort((a,b)=>b.water-a.water)[0],
+  dirt:Math.max(...g.map(m=>m.dirt))}
+}
+
+// ---------- simulation horaire ----------
+function hourTick(){
+ s.t++
+ const h=hour(),se=season()
+ if(h===0)newDay()
+ s.amb=ambient()
+ for(const m of s.mods){
+  m.temp=modTemp(m,s.amb)
+  if(m.type==='parc')m.grass=Math.min(100,m.grass+[.35,.18,.14,.02][se])
+  if(m.veg.length)m.veg=m.veg.filter(e=>e>s.t)
+ }
+ if(s.autoWater&&h%6===0)for(const m of s.mods)if(hasBottle(m))m.water=100
+ for(const g of G){
+  const c=groupCtx(g);if(!c.rs.length)continue
+  for(const m of g)m.dirt=Math.min(100,m.dirt+c.load/g.length*(m.type==='parc'?.025:.085))
+  for(const r of c.rs)if(s.rabbits.includes(r))needs(r,c)
+ }
+ for(const r of [...s.rabbits])if(r.preg){
+  if(!r.nest&&s.t>=r.preg.due-72)makeNest(r)
+  if(s.t>=r.preg.due)birth(r)
+ }
+ if(isDay()&&h>=8&&h<=18&&rand()<.004&&s.mods.some(m=>m.type==='parc'))hawk()
+ if((h>=22||h<5)&&dayN()>30)for(const p of s.mods.filter(m=>m.type==='parc'))if(rand()<.006)fox(p)
+}
+function needs(r,c){
+ const R=RACES[s.race],a=ageD(r),k=clamp(a/120,.15,1)
+ let cause='',dmg=0
+ if(a<21){
+  const mom=byId(r.mother)
+  if(mom&&mom.sat>30&&mom.health>30){r.sat=Math.min(100,r.sat+2.5)}else{r.sat-=3}
+  r.hyd=r.sat
+ }else{
+  r.sat-=4*k;r.hyd-=4*k
+  if(r.sat<96){
+   let gain=0
+   if(s.hay>=.5*k){s.hay-=.5*k;gain+=4.5*k;r.hayDay+=k}
+   if(s.pel>=.15*k){s.pel-=.15*k;gain+=1.5*k}
+   if(c.parc&&isDay()&&season()!==3){c.parc.grass=Math.max(0,c.parc.grass-.06);gain+=1.5*k;r.hayDay+=.4*k}
+   if(c.vegMod&&c.vegMod.veg.length&&rand()<.12){c.vegMod.veg.shift();gain+=3;r.happy=Math.min(100,r.happy+6);r.vegT=s.t}
+   r.sat=Math.min(100,r.sat+gain*(r.teeth>60?.5:1))
+  }
+  if(r.hyd<96&&c.water){c.water.water=Math.max(0,c.water.water-.1*k);r.hyd=Math.min(100,r.hyd+8)}
+ }
+ r.sat=Math.max(0,r.sat);r.hyd=Math.max(0,r.hyd)
+ if(r.sat<15){dmg+=1.5;cause='de faim'}
+ if(r.hyd<15){dmg+=2;cause='de soif'}
+ const T=a<21?nestTemp(r,c):c.bestT
+ if(T>R.heat){dmg+=(T-R.heat)*.18*(a<WEAN?1.3:1);cause='d’un coup de chaleur'}
+ if(a<21&&T<8){dmg+=(8-T)*.4;cause='de froid'}else if(T<-6){dmg+=.6;cause='de froid'}
+ if(r.sick){dmg+=SICK[r.sick].dmg;cause='de '+SICK[r.sick].name.toLowerCase()}
+ if(r.teeth>85){dmg+=.4;cause='de problèmes dentaires'}
+ if(s.t-r.born>r.life){dmg+=.35;cause='de vieillesse'}
+ if(dmg)r.health-=dmg;else if(r.health<100)r.health=Math.min(100,r.health+.6)
+ r.lastT=T
+ let tgt=60
+ if(c.hasParc)tgt+=10
+ if(r.vegT&&s.t-r.vegT<48)tgt+=8
+ if(Object.values(r.bonds).some(v=>v>60))tgt+=10
+ if(c.rs.length===1&&a>=WEAN)tgt-=18
+ if(c.crowded)tgt-=20
+ if(c.dirt>40)tgt-=(c.dirt-40)/2
+ if(T>R.heat-2)tgt-=15
+ if(r.sick)tgt-=20
+ if(r.sat<40)tgt-=15
+ r.happy+=(clamp(tgt,0,100)-r.happy)*.06
+ if(r.health<=0)die(r,cause||'d’épuisement')
+}
+function nestTemp(r,c){
+ const mom=byId(r.mother),n=mom&&mom.nest,m=n&&mod(n.m)
+ if(m)return m.temp+(TYPES[m.type].shelter?6:2)
+ return c.bestT
+}
+function die(r,cause){
+ s.rabbits=s.rabbits.filter(x=>x!==r);s.dead++
+ for(const o of s.rabbits)delete o.bonds[r.id]
+ note(r.name+' est mort'+(r.sex==='F'?'e':'')+' '+cause+'.')
+ if(sel===r.id)closeCard()
+}
+function makeNest(f){
+ const g=groupOf(f),sh=g.filter(m=>TYPES[m.type].shelter)
+ const m=(sh.length?sh:g).reduce((b,q)=>Math.abs(q.temp-18)<Math.abs(b.temp-18)?q:b)
+ const p=spot(m,30);f.nest={m:m.id,x:p.x,y:p.y,until:f.preg.due+21*24}
+ note(f.name+' s’arrache des poils pour préparer son nid'+(sh.length?' ('+m.name+')':' en plein air, sans abri')+'.')
+}
+function birth(f){
+ const R=RACES[s.race],fg=f.preg.fg,fa=f.preg.fname
+ let n=R.litter[0]+Math.floor(rand()*(R.litter[1]-R.litter[0]+1))
+ if(!f.litters)n=Math.max(2,n-1)
+ if(f.health<50)n=Math.max(1,Math.floor(n/2))
+ if(!f.nest)makeNest(f)
+ const coats=[]
+ for(let i=0;i<n;i++){
+  const k=makeRabbit({genes:inherit(f.genes,fg),home:f.home,born:s.t,mother:f.id,father:fa,gen:Math.max(f.gen,f.preg.fgen||1)+1,pos:{x:f.nest.x+(rand()-.5)*20,y:f.nest.y+(rand()-.5)*14}})
+  coats.push(k.coat.name)
+ }
+ f.litters++;s.born+=n;f.preg=null
+ const cnt={};coats.forEach(c=>cnt[c]=(cnt[c]||0)+1)
+ note(f.name+' met bas : '+n+' lapereau'+(n>1?'x':'')+' ('+Object.entries(cnt).map(([c,k])=>k+' '+c.toLowerCase()).join(', ')+').')
+}
+
+// ---------- journée ----------
+function newDay(){
+ const d=dayN(),se=season()
+ s.wx=(rand()-.5)*6
+ if(s.wave>0){if(!--s.wave)note('Fin de la canicule.')}else if(s.soon>0){if(!--s.soon){s.wave=3+Math.floor(rand()*3);note('La canicule commence.')}}else if(se===1&&rand()<.06){s.soon=2;note('Canicule annoncée dans 2 jours ! Danger au-dessus de '+RACES[s.race].heat+' °C : terrier, ventilateur, voile d’ombrage.')}
+ if(s.snap>0)s.snap--;else if(se===3&&rand()<.06){s.snap=3+Math.floor(rand()*3);note('Vague de froid : de la paille dans les clapiers protège les nids.')}
+ if(d%90===0){
+  note('Début de la saison : '+SEASONS[se]+'.')
+  if(se===0)for(const m of s.mods)if(m.paille){m.paille=false}
+  if(se===1)note('Été : moustiques et myxomatose. Pense aux vaccins.')
+ }
+ if(!s.mods.some(m=>m.type==='grange')&&s.hay>0){const l=Math.ceil(s.hay*(se>=2?.02:.01));s.hay-=l;if(l>20&&rand()<.25)note('Sans grange, le foin prend l’humidité ('+l+' perdus).')}
+ s.demand=Math.min(1.2,s.demand+.02)
+ for(const m of s.mods)if(m.fan&&!m.fanBroken&&rand()<(se===1?.015:.005)){m.fanBroken=true;note('Panne du ventilateur · '+m.name)}
+ for(const g of G){
+  const c=groupCtx(g);if(!c.rs.length)continue
+  const has=t=>c.rs.some(r=>r.sick===t)
+  const sickNow={cocci:has('cocci'),myxo:has('myxo'),vhd:has('vhd')}
+  for(const r of c.rs){
+   const a=ageD(r)
+   if(a>=21){
+    const need=12*clamp(a/120,.15,1)
+    r.teeth=r.hayDay>=need?Math.max(0,r.teeth-6):Math.min(100,r.teeth+(1-r.hayDay/need)*8*RACES[s.race].teeth)
+    if(r.teeth>60&&r.teeth-8<=60)note('Les dents de '+r.name+' poussent trop : plus de foin ou vétérinaire.')
+   }
+   r.hayDay=0
+   if(!r.sick){
+    const vac=r.vac&&r.vac>s.t,D=RACES[s.race].dis
+    let pc=c.dirt>55?(c.dirt-55)/45*.07:0;if(c.crowded)pc*=1.5;if(a>=21&&a<90)pc*=2;if(sickNow.cocci)pc+=.04
+    const pm=vac?0:(((se===1||se===2)&&c.hasParc?.004:0)+(sickNow.myxo?.08:0))
+    const pv=vac?0:.0008+(sickNow.vhd?.12:0)
+    if(rand()<pv*D)sicken(r,'vhd');else if(rand()<pm*D)sicken(r,'myxo');else if(rand()<pc*D)sicken(r,'cocci')
+   }else if(r.sick==='cocci'&&c.dirt<25&&rand()<.08){r.sick=null;note(r.name+' guérit seul de la coccidiose.')}
+   if(a<21){
+    const mom=byId(r.mother);let p=.005
+    if(!mom||mom.sat<30)p=.2
+    if(!c.shelter&&se===3)p+=.1
+    if(rand()<p&&s.rabbits.includes(r))die(r,mom?'peu après sa naissance':'sans sa mère')
+   }
+  }
+  // liens
+  const rs=c.rs.filter(r=>s.rabbits.includes(r))
+  for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){
+   const a=rs[i],b=rs[j],v=Math.min(100,(a.bonds[b.id]||0)+(a.home===b.home?6:3))
+   a.bonds[b.id]=b.bonds[a.id]=v
+  }
+  // bagarres
+  const adultM=rs.filter(r=>r.sex==='M'&&!r.neut&&ageD(r)>=100),adultF=rs.filter(r=>r.sex==='F'&&!r.neut&&ageD(r)>=120)
+  const pm=r=>r.pers==='Dominant'?2:r.pers==='Calme'?.5:1
+  const tryFight=(a,b,p)=>{
+   if((a.bonds[b.id]||0)>70)p*=.15
+   if(c.crowded)p*=1.6
+   if(rand()<p){
+    const l=rand()<pm(b)/(pm(a)+pm(b))?a:b,w=l===a?b:a
+    l.health-=15+rand()*15;a.bonds[b.id]=b.bonds[a.id]=Math.max(0,(a.bonds[b.id]||0)-30)
+    note('Bagarre : '+w.name+' blesse '+l.name+'.')
+    if(l.health<=0)die(l,'de ses blessures')
+   }
+  }
+  for(let i=0;i<adultM.length;i++)for(let j=i+1;j<adultM.length;j++)tryFight(adultM[i],adultM[j],.22*pm(adultM[i])*pm(adultM[j]))
+  if(c.crowded)for(let i=0;i<adultF.length;i++)for(let j=i+1;j<adultF.length;j++)tryFight(adultF[i],adultF[j],.05)
+  // reproduction
+  const males=adultM.filter(m=>m.health>40&&s.rabbits.includes(m))
+  if(males.length)for(const f of adultF){
+   if(f.preg||f.health<50||!s.rabbits.includes(f))continue
+   const p=.3*(c.bestT>28?.2:1)*(se===3?.5:1)
+   if(rand()<p){
+    const m=pick(males);f.preg={due:s.t+31*24,fg:m.genes,fname:m.name,fgen:m.gen}
+    if(f.nest&&f.nest.until<s.t)f.nest=null
+    note(f.name+' attend des petits de '+m.name+' (naissance dans 31 jours).')
+   }
+  }
+ }
+ for(const r of s.rabbits)if(r.nest&&!r.preg&&s.t>r.nest.until)r.nest=null
+ if(d%7===0)autosave()
+}
+function sicken(r,t){
+ r.sick=t
+ note(r.name+' est malade : '+SICK[t].name+(t==='vhd'?' (très grave, aucun traitement).':t==='myxo'?' (grave, traitement incertain).':' (litière à nettoyer, vétérinaire).'))
+}
+
+// ---------- prédateurs ----------
+let fx={hawk:null,fox:null}
+function hawk(){
+ fx.hawk={t:0,y:200+rand()*800,dir:rand()<.5?1:-1}
+ const parcs=s.mods.filter(m=>m.type==='parc'&&!m.filet)
+ if(!parcs.length){note('Un rapace survole le jardin, le filet protège les parcs.');return}
+ note('Un rapace survole le jardin…')
+ for(const p of parcs){
+  const g=G[gmap[p.id]];if(!g)continue
+  const c=groupCtx(g)
+  for(const r of c.rs){r.happy-=6;r.scare={shelter:c.shelter}}
+  if(!c.shelter){
+   const kits=c.rs.filter(r=>ageD(r)<45)
+   if(kits.length&&rand()<.35)die(pick(kits),'emporté par un rapace (pas d’abri ni de filet)')
+  }
+ }
+}
+const FOX_DELAY=8 // secondes pour chasser le renard avant qu’il attaque
+function fox(p){
+ if(fx.fox)return
+ if(p.grillage){if(rand()<.3)note('Un renard rôde autour de '+p.name+', le grillage tient bon.');return}
+ const g=G[gmap[p.id]];if(!g)return
+ const c=groupCtx(g);if(!c.rs.length)return
+ fx.fox={m:p.id,t:0,u:rand()*1500,x:p.x,y:p.y,ang:0}
+ foxMove(0)
+ {const sx=(fx.fox.x-cam.x)*cam.z+W/2,sy=(fx.fox.y-cam.y)*cam.z+H/2;if(sx<50||sy<50||sx>W-50||sy>H-50){follow=false;cam.x=p.x+p.w/2;cam.y=p.y+p.h/2;cam.z=Math.min(cam.z,Math.min(W/(p.w+160),H/(p.h+160)))}}
+ note('Un renard rôde autour de '+p.name+' ! Touche-le pour le chasser.')
+ toast('Un renard rôde autour de '+p.name+' ! Touche-le vite pour le chasser.')
+}
+function foxStrike(){
+ const f=fx.fox,p=mod(f.m),g=p&&G[gmap[p.id]],c=g&&groupCtx(g)
+ f.flee=true;f.ft=0
+ if(!c||!c.rs.length)return
+ if(rand()<(c.shelter?.1:.7))die(pick(c.rs),'tué par un renard ('+p.name+', grillage simple)')
+ else note('Le renard est reparti bredouille de '+p.name+'. Un grillage renforcé l’arrêterait.')
+}
+function chaseFox(){
+ const f=fx.fox;f.flee=true;f.ft=0
+ note('Tu as chassé le renard de '+(mod(f.m)?.name||'l’enclos')+' !');toast('Le renard s’enfuit !')
+}
+function foxMove(dt){
+ const f=fx.fox,m=mod(f.m);if(!m){fx.fox=null;return}
+ if(f.flee){const a=Math.atan2(f.y-m.y-m.h/2,f.x-m.x-m.w/2);f.x+=Math.cos(a)*260*dt;f.y+=Math.sin(a)*260*dt;f.ang=a;f.ft+=dt;if(f.ft>2.2)fx.fox=null;return}
+ f.t+=dt;f.u+=55*dt
+ const o=34,w=m.w+2*o,h=m.h+2*o;let u=f.u%(2*(w+h))
+ if(u<w){f.x=m.x-o+u;f.y=m.y+m.h+o;f.ang=0}
+ else if((u-=w)<h){f.x=m.x+m.w+o;f.y=m.y+m.h+o-u;f.ang=-Math.PI/2}
+ else if((u-=h)<w){f.x=m.x+m.w+o-u;f.y=m.y-o;f.ang=Math.PI}
+ else{u-=w;f.x=m.x-o;f.y=m.y-o+u;f.ang=Math.PI/2}
+ if(f.t>=FOX_DELAY)foxStrike()
+}
+
+// ---------- adoption & argent ----------
+function price(r){
+ const a=ageD(r)
+ return Math.max(1,Math.round(RACES[s.race].price*r.coat.rar*s.demand*(a>365?.6:1)*(r.neut?1.2:1)*(r.vac>s.t?1.1:1)*(r.health/100)))
+}
+function charge(n){if(s.money<n){toast('Pas assez de pièces (il faut ◉ '+n+')');return false}s.money-=n;return true}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2400)}
+function hayCap(){return 1500+3000*s.mods.filter(m=>m.type==='grange').length}
+
+// ---------- comportements visuels ----------
+function inMod(x,y){return s.mods.find(m=>x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h)}
+function center(m){return{x:m.x+m.w/2,y:m.y+m.h/2}}
+function nearestMod(g,x,y){return g.reduce((b,m)=>{const d=Math.hypot(clamp(x,m.x,m.x+m.w)-x,clamp(y,m.y,m.y+m.h)-y);return d<b[1]?[m,d]:b},[g[0],1e9])[0]}
+function modPath(a,b){
+ if(a===b)return[a]
+ const prev={[a.id]:null},q=[a]
+ while(q.length){const m=q.shift();if(m===b)break;for(const l of m.links){const o=mod(l);if(o&&!(l in prev)){prev[l]=m;q.push(o)}}}
+ if(!(b.id in prev))return null
+ const out=[];for(let m=b;m;m=prev[m.id])out.unshift(m);return out
+}
+// Les lapins restent dans leurs enclos et passent d’un enclos à l’autre par les tunnels.
+function goTo(r,x,y){
+ const g=groupOf(r).filter(Boolean);if(!g.length)return
+ const dest=nearestMod(g,x,y),pad=14
+ x=clamp(x,dest.x+pad,dest.x+dest.w-pad);y=clamp(y,dest.y+pad,dest.y+dest.h-pad)
+ const cur=inMod(r.x,r.y)
+ const from=cur&&g.includes(cur)?cur:nearestMod(g,r.x,r.y)
+ const chain=modPath(from,dest)||[dest]
+ const pts=[]
+ if(!cur||!g.includes(cur)){const c=center(from);pts.push(c)}
+ for(let i=0;i<chain.length-1;i++){pts.push(center(chain[i]),center(chain[i+1]))}
+ pts.push({x,y})
+ r.path=pts;const f=r.path.shift();r.tx=f.x;r.ty=f.y
+}
+function choose(r){
+ const g=groupOf(r).filter(Boolean),R=RACES[s.race],a=ageD(r),h=hour()
+ if(!g.length)return
+ const sh=g.filter(m=>TYPES[m.type].shelter)
+ const go=(m,md,t,pad)=>{const p=spot(m,pad);goTo(r,p.x,p.y);r.mode=md;r.timer=t}
+ if(r.scare){
+  const sc=r.scare;r.scare=null
+  if(sc.shelter&&sh.length){go(pick(sh),'flee',4);return}
+  r.path=[];r.tx=r.x;r.ty=r.y;r.mode='freeze';r.timer=4;return
+ }
+ const mom=a<21&&byId(r.mother)
+ if(mom&&mom.nest){goTo(r,mom.nest.x+(rand()-.5)*22,mom.nest.y+(rand()-.5)*14);r.mode='sleep';r.timer=3+rand()*4;return}
+ if(r.nest&&rand()<.35){goTo(r,r.nest.x+(rand()-.5)*30,r.nest.y+(rand()-.5)*20);r.mode='sit';r.timer=3;return}
+ if((h<6||h>=21)&&sh.length){go(pick(sh),'sleep',6+rand()*8,28);return}
+ const cur=inMod(r.x,r.y)
+ if(cur&&cur.temp>R.heat-2){const cool=g.reduce((b,m)=>m.temp<b.temp?m:b);go(cool,'flop',6+rand()*4);return}
+ if(r.sick||r.health<35){goTo(r,r.x+(rand()-.5)*20,r.y+(rand()-.5)*20);r.mode='sit';r.timer=4+rand()*4;return}
+ const opts=[['eat',r.sat<92?3:.8],['drink',1],['walk',3],['groom',1.5],['dig',g.some(m=>m.type!=='clapier')?1:0],['binky',r.happy>72?(r.pers==='Joueur'?2.4:1.1):0],['social',1.4],['sit',2]]
+ let tot=opts.reduce((x,o)=>x+o[1],0),v=rand()*tot,choice='sit'
+ for(const o of opts){v-=o[1];if(v<=0){choice=o[0];break}}
+ const m=pick(g)
+ if(choice==='eat'){
+  const parc=g.find(q=>q.type==='parc'&&q.grass>10)
+  if(parc&&rand()<.6)go(parc,'eat',3+rand()*4)
+  else{const q=pick(g);goTo(r,q.x+28+rand()*16,q.y+q.h-26-rand()*10);r.mode='eat';r.timer=3+rand()*3}
+ }else if(choice==='drink'){const q=g.filter(hasBottle);if(q.length){const b=pick(q);goTo(r,b.type==='parc'?b.x+b.w-23:b.x+b.w*.62-11,b.y+44);r.mode='drink';r.timer=2.5}else go(m,'sit',2)}
+ else if(choice==='social'){const fr=s.rabbits.filter(o=>o!==r&&g.some(q=>q.id===o.home)&&(r.bonds[o.id]||0)>40);if(fr.length){const o=pick(fr);goTo(r,o.x+(rand()-.5)*26,o.y+(rand()-.5)*26);r.mode='groom';r.timer=3+rand()*3}else go(m,'walk',1)}
+ else if(choice==='binky'){r.path=[];r.tx=r.x;r.ty=r.y;r.mode='binky';r.timer=1.1;r.bT=0}
+ else if(choice==='dig'){const q=g.filter(q=>q.type!=='clapier');go(pick(q),'dig',3+rand()*3)}
+ else if(choice==='groom'){r.path=[];r.tx=r.x;r.ty=r.y;r.mode='groom';r.timer=2+rand()*3}
+ else if(choice==='sit'){goTo(r,r.x+(rand()-.5)*10,r.y+(rand()-.5)*10);r.mode='sit';r.timer=2+rand()*4}
+ else go(m,'walk',.5+rand())
+}
+function animate(r,dt){
+ if(r.mode==='binky'){r.bT+=dt;r.timer-=dt;if(r.timer<=0)choose(r);return}
+ const dx=r.tx-r.x,dy=r.ty-r.y,d=Math.hypot(dx,dy)
+ if(d>1.5){
+  const sp=(r.mode==='flee'?150:58)*(ageD(r)<WEAN?.75:1)*(r.health<35?.5:1),st=Math.min(d,sp*dt)
+  r.x+=dx/d*st;r.y+=dy/d*st;r.ang=Math.atan2(dy,dx);r.hop+=dt*10;r.moving=true
+ }else if(r.path&&r.path.length){const n=r.path.shift();r.tx=n.x;r.ty=n.y}
+ else{r.moving=false;r.timer-=dt;if(r.timer<=0)choose(r)}
+}
+
+// ---------- dessin ----------
+const SEASON_GRASS=['#7caf55','#9eb057','#9a9a52','#c9d3cc']
+function lerpC(a,b,t){const p=x=>parseInt(x,16),A=[1,3,5].map(i=>p(a.substr(i,2))),B=[1,3,5].map(i=>p(b.substr(i,2)));return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0)
+ const se=season(),grass=SEASON_GRASS[se]
+ ctx.fillStyle='#3d5a32';ctx.fillRect(0,0,W,H)
+ ctx.translate(W/2,H/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y)
+ ctx.fillStyle=grass;ctx.fillRect(0,0,WORLD.w,WORLD.h)
+ // texture
+ ctx.lineWidth=1.6;ctx.strokeStyle=se===3?'#b4c1b9':'#5e8c41'
+ ctx.beginPath()
+ for(const[x,y,v]of decor.tufts){ctx.moveTo(x,y);ctx.lineTo(x-3+v*2,y-6);ctx.moveTo(x+2,y);ctx.lineTo(x+4,y-5)}
+ ctx.stroke()
+ for(const[x,y,v]of decor.flowers){
+  if(se===0){ctx.fillStyle=v<.5?'#fff6c9':'#f3b6d0';ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}
+  else if(se===2){ctx.fillStyle=v<.5?'#c9792e':'#a8492a';ctx.beginPath();ctx.ellipse(x,y,5,2.5,v*6,0,7);ctx.fill()}
+  else if(se===3){ctx.fillStyle='#f4f8f6';ctx.beginPath();ctx.ellipse(x,y,14+v*14,8+v*6,0,0,7);ctx.fill()}
+ }
+ // haie
+ ctx.strokeStyle='#2f4d2a';ctx.lineWidth=26;ctx.strokeRect(0,0,WORLD.w,WORLD.h)
+ // tunnels
+ const done={}
+ for(const m of s.mods)for(const l of m.links){
+  const k=Math.min(m.id,l)+'-'+Math.max(m.id,l);if(done[k])continue;done[k]=1
+  const o=mod(l);if(!o)continue
+  ctx.lineCap='round';ctx.strokeStyle='#7a5636';ctx.lineWidth=26;ctx.beginPath();ctx.moveTo(m.x+m.w/2,m.y+m.h/2);ctx.lineTo(o.x+o.w/2,o.y+o.h/2);ctx.stroke()
+  ctx.strokeStyle='#4e3420';ctx.lineWidth=12;ctx.stroke()
+ }
+ for(const m of s.mods)drawMod(m)
+ for(const r of s.rabbits)if(r.nest){
+  ctx.fillStyle='#e9dcc8';ctx.beginPath();ctx.ellipse(r.nest.x,r.nest.y,22,14,0,0,7);ctx.fill()
+  ctx.strokeStyle='#cdb99c';ctx.lineWidth=2;for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(r.nest.x+(i-2.5)*6,r.nest.y+(i%2?3:-3),4,0,5);ctx.stroke()}
+ }
+ for(const r of [...s.rabbits].sort((a,b)=>a.y-b.y))drawRabbit(r)
+ // arbres
+ for(const[x,y,rad]of TREES){
+  ctx.fillStyle='#0002';ctx.beginPath();ctx.arc(x+18,y+18,rad,0,7);ctx.fill()
+  ctx.fillStyle=se===3?'#6b7c70':se===2?'#b07a33':'#3f6e33';ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill()
+  ctx.fillStyle=se===3?'#8a9a8f':se===2?'#cf9844':'#5a8c45';ctx.beginPath();ctx.arc(x-rad*.25,y-rad*.25,rad*.6,0,7);ctx.fill()
+ }
+ // renard
+ if(fx.fox){const f=fx.fox;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.ang);ctx.globalAlpha=f.flee?Math.max(0,1-f.ft/2.2):1
+  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,6,26,10,0,0,7);ctx.fill()
+  ctx.fillStyle='#d4682a';ctx.beginPath();ctx.ellipse(-30,0,18,6,Math.sin(performance.now()/200)*.25,0,7);ctx.fill()
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-45,Math.sin(performance.now()/200)*4,5,0,7);ctx.fill()
+  ctx.fillStyle='#d4682a';ctx.beginPath();ctx.ellipse(0,0,22,10,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(22,0,10,8,0,0,7);ctx.fill()
+  ctx.beginPath();ctx.moveTo(28,-4);ctx.lineTo(40,0);ctx.lineTo(28,4);ctx.fill()
+  ctx.fillStyle='#2a1a10';for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(18,sg*4);ctx.lineTo(16,sg*13);ctx.lineTo(24,sg*6);ctx.fill()}
+  ctx.beginPath();ctx.arc(40,0,2.2,0,7);ctx.fill()
+  ctx.restore()}
+ // fantôme de construction
+ if(mode&&mode.t==='build'&&ghost){
+  const T=TYPES[mode.v],ok=canPlace(ghost.x,ghost.y,T.w,T.h)
+  ctx.fillStyle=ok?'#ffffff55':'#e2554a66';ctx.strokeStyle=ok?'#fff':'#e2554a';ctx.lineWidth=3;ctx.setLineDash([10,8])
+  rr(ghost.x,ghost.y,T.w,T.h,10);ctx.fill();ctx.stroke();ctx.setLineDash([])
+ }
+ ctx.setTransform(dpr,0,0,dpr,0,0)
+ // rapace (ombre)
+ if(fx.hawk){const t=fx.hawk.t,x=fx.hawk.dir>0?-80+t*(W+160)/5:W+80-t*(W+160)/5,y=(fx.hawk.y-cam.y)*cam.z+H/2
+  ctx.fillStyle='#0005';ctx.save();ctx.translate(x,y);ctx.scale(fx.hawk.dir,1)
+  ctx.beginPath();ctx.moveTo(30,0);ctx.quadraticCurveTo(0,-8,-40,-30);ctx.quadraticCurveTo(-10,-4,-22,0);ctx.quadraticCurveTo(-10,4,-40,30);ctx.quadraticCurveTo(0,8,30,0);ctx.fill();ctx.restore()}
+ // nuit
+ const h=hour()+(s.acc||0),dark=h>=21||h<5?.5:h>=19?(h-19)/2*.5:h<7?(7-h)/2*.5:0
+ if(dark>0){ctx.fillStyle='rgba(12,22,60,'+dark.toFixed(3)+')';ctx.fillRect(0,0,W,H)}
+ if(fx.fox&&!fx.fox.flee){const f=fx.fox,x=(f.x-cam.x)*cam.z+W/2,y=(f.y-cam.y)*cam.z+H/2,R=Math.max(24,40*cam.z),left=1-f.t/FOX_DELAY
+  ctx.fillStyle='#ffcf6a';for(const sg of[-1,1]){const ex=x+Math.cos(f.ang)*34*cam.z-Math.sin(f.ang)*sg*4*cam.z,ey=y+Math.sin(f.ang)*34*cam.z+Math.cos(f.ang)*sg*4*cam.z;ctx.beginPath();ctx.arc(ex,ey,Math.max(1.5,2.2*cam.z),0,7);ctx.fill()}
+  ctx.lineWidth=4;ctx.strokeStyle='#ffffff33';ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke()
+  ctx.strokeStyle=left>.35?'#ffb14a':'#ff5a3c';ctx.beginPath();ctx.arc(x,y,R,-Math.PI/2,-Math.PI/2+left*Math.PI*2);ctx.stroke()
+  ctx.font='700 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Touche-moi !',x,y-R-8);ctx.textAlign='left'}
+}
+function drawMod(m){
+ const {x,y,w,h}=m
+ ctx.fillStyle='#0002';rr(x+8,y+10,w,h,12);ctx.fill()
+ if(m.type==='parc'){
+  ctx.fillStyle=lerpC('#b59a6b','#8fc46a',m.grass/100);if(season()===3)ctx.fillStyle=lerpC('#a99b80','#cfd9d2',.5);rr(x,y,w,h,10);ctx.fill()
+  ctx.strokeStyle='#6a9a4a';ctx.lineWidth=1.4;ctx.beginPath()
+  for(let i=0;i<m.grass*.9;i++){const px=x+12+((i*73)%(w-24)),py=y+12+((i*41)%(h-24));ctx.moveTo(px,py);ctx.lineTo(px-2,py-5)}
+  ctx.stroke()
+  if(m.ombre){ctx.fillStyle='#0003';ctx.beginPath();ctx.moveTo(x+w-150,y+10);ctx.lineTo(x+w-10,y+10);ctx.lineTo(x+w-30,y+120);ctx.lineTo(x+w-170,y+110);ctx.fill()
+   ctx.fillStyle='#f2e8cfcc';ctx.beginPath();ctx.moveTo(x+w-140,y-6);ctx.lineTo(x+w-6,y-6);ctx.lineTo(x+w-22,y+96);ctx.lineTo(x+w-160,y+86);ctx.fill()}
+  ctx.strokeStyle='#efe3c4';ctx.lineWidth=4;rr(x,y,w,h,10);ctx.stroke()
+  if(m.grillage){ctx.strokeStyle='#9aa3a6';ctx.lineWidth=2;ctx.setLineDash([3,3]);rr(x-6,y-6,w+12,h+12,14);ctx.stroke();ctx.setLineDash([])}
+  ctx.fillStyle='#8a6a44';for(let px=x;px<=x+w;px+=40){ctx.fillRect(px-3,y-3,6,6);ctx.fillRect(px-3,y+h-3,6,6)}for(let py=y;py<=y+h;py+=40){ctx.fillRect(x-3,py-3,6,6);ctx.fillRect(x+w-3,py-3,6,6)}
+  if(m.filet){ctx.strokeStyle='#ffffff40';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<w+h;i+=22){ctx.moveTo(x+Math.min(i,w),y+Math.max(0,i-w));ctx.lineTo(x+Math.max(0,i-h),y+Math.min(i,h))}ctx.stroke()}
+  hayPile(x+20,y+h-40);bottle(m,x+w-30,y+14)
+ }else if(m.type==='clapier'){
+  ctx.fillStyle='#8a5a34';rr(x,y,w,h,10);ctx.fill()
+  ctx.fillStyle=lerpC('#e8d08e','#8a7a4c',m.dirt/100);rr(x+10,y+10,w-20,h-20,6);ctx.fill()
+  ctx.strokeStyle=lerpC('#c9ad5f','#6d5f37',m.dirt/100);ctx.lineWidth=1.5;ctx.beginPath()
+  for(let i=0;i<40;i++){const px=x+14+((i*53)%(w-28)),py=y+14+((i*29)%(h-28));ctx.moveTo(px,py);ctx.lineTo(px+6,py+(i%3)-1)}ctx.stroke()
+  if(m.dirt>45){ctx.fillStyle='#4a3a22';for(let i=0;i<m.dirt/6;i++){ctx.beginPath();ctx.arc(x+18+((i*37)%(w-36)),y+20+((i*23)%(h-40)),2.2,0,7);ctx.fill()}}
+  ctx.fillStyle='#5c3a1e';ctx.fillRect(x+w*.62,y+10,6,h-20)
+  ctx.fillStyle='#6a4426aa';ctx.fillRect(x+w*.62+6,y+10,w*.38-16,h-20)
+  if(m.paille){ctx.strokeStyle='#f0cf6a';ctx.lineWidth=5;rr(x+12,y+12,w-24,h-24,6);ctx.stroke()}
+  hayPile(x+24,y+h-34);bottle(m,x+w*.62-18,y+16)
+  ctx.fillStyle='#b9b2a6';ctx.beginPath();ctx.arc(x+60,y+h-28,9,0,7);ctx.fill();ctx.fillStyle='#8a6a3a';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x+56+(i%3)*4,y+h-30+(i>2?4:0),1.8,0,7);ctx.fill()}
+  if(m.fan){const fx0=x+w-22,fy=y+h-22;ctx.fillStyle='#2f3a40';ctx.beginPath();ctx.arc(fx0,fy,13,0,7);ctx.fill();ctx.save();ctx.translate(fx0,fy);ctx.rotate(m.fanBroken?0:performance.now()/90);ctx.fillStyle=m.fanBroken?'#e2554a':'#cfe3ea';for(let i=0;i<3;i++){ctx.rotate(2.09);ctx.beginPath();ctx.ellipse(6,0,6,3,0,0,7);ctx.fill()}ctx.restore()}
+  ctx.strokeStyle='#5c3a1e';ctx.lineWidth=3;rr(x,y,w,h,10);ctx.stroke()
+ }else if(m.type==='terrier'){
+  const g=ctx.createRadialGradient(x+w/2,y+h/2,10,x+w/2,y+h/2,w/2);g.addColorStop(0,'#9b7650');g.addColorStop(1,'#6e5034')
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);ctx.fill()
+  ctx.fillStyle='#24180f';ctx.beginPath();ctx.ellipse(x+w*.32,y+h*.38,16,11,-.3,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+w*.68,y+h*.66,14,10,.4,0,7);ctx.fill()
+  ctx.strokeStyle='#7fa65a';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<10;i++){const a=i*.63,px=x+w/2+Math.cos(a)*w*.42,py=y+h/2+Math.sin(a)*h*.42;ctx.moveTo(px,py);ctx.lineTo(px+2,py-7)}ctx.stroke()
+ }else if(m.type==='grange'){
+  ctx.fillStyle='#a63e2e';ctx.fillRect(x,y,w,h/2);ctx.fillStyle='#8e3326';ctx.fillRect(x,y+h/2,w,h/2)
+  ctx.strokeStyle='#f4ecdd';ctx.lineWidth=4;ctx.strokeRect(x,y,w,h);ctx.beginPath();ctx.moveTo(x,y+h/2);ctx.lineTo(x+w,y+h/2);ctx.stroke()
+  ctx.strokeStyle='#0003';ctx.lineWidth=1.5;ctx.beginPath();for(let px=x+14;px<x+w;px+=14){ctx.moveTo(px,y+3);ctx.lineTo(px,y+h-3)}ctx.stroke()
+  const f=s.hay/hayCap();ctx.fillStyle='#e8c75a';ctx.fillRect(x+14,y+h+8,(w-28)*f,7);ctx.strokeStyle='#fff8';ctx.lineWidth=1;ctx.strokeRect(x+14,y+h+8,w-28,7)
+ }
+ // étiquette
+ const R=RACES[s.race],hot=TYPES[m.type].cap&&m.temp>R.heat,warn=(hasBottle(m)&&(m.water<5||frozen(m)))||m.dirt>60||m.fanBroken
+ const label=m.name+' · '+Math.round(m.temp)+'°'+(warn?' ⚠':'')
+ ctx.font='600 15px system-ui';const tw=ctx.measureText(label).width+16
+ ctx.fillStyle=hot?'#b8362bdd':warn?'#8a5a1ddd':'#1d2420cc';rr(x+w/2-tw/2,y-30,tw,22,11);ctx.fill()
+ ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(label,x+w/2,y-14);ctx.textAlign='left'
+ if(menuMod===m.id){ctx.strokeStyle='#ffd27a';ctx.lineWidth=4;ctx.setLineDash([12,8]);rr(x-8,y-8,w+16,h+16,14);ctx.stroke();ctx.setLineDash([])}
+}
+function hayPile(x,y){if(s.hay<=0)return;ctx.fillStyle='#d9bb57';ctx.beginPath();ctx.ellipse(x+16,y+10,18,10,0,0,7);ctx.fill();ctx.strokeStyle='#b8952f';ctx.lineWidth=1.3;ctx.beginPath();for(let i=0;i<9;i++){ctx.moveTo(x+4+i*3,y+4+(i%3)*4);ctx.lineTo(x+12+i*3,y+8+(i%2)*4)}ctx.stroke()}
+function bottle(m,x,y){ctx.fillStyle='#d9eef5aa';rr(x,y,14,26,4);ctx.fill();const f=m.water/100;ctx.fillStyle=frozen(m)?'#e9f6ff':'#4aa3d8';rr(x+2,y+2+22*(1-f),10,22*f,3);ctx.fill();ctx.fillStyle='#777';ctx.fillRect(x+5,y+26,4,6)}
+function drawRabbit(r){
+ const R=RACES[s.race],a=ageD(r),sc=1.35*R.size*(.42+.58*clamp(a/120,0,1)),c=r.coat
+ ctx.save();ctx.translate(r.x,r.y)
+ let z=0,tw=0
+ if(r.moving)z=Math.abs(Math.sin(r.hop))*6*sc
+ if(r.mode==='binky'){const p=clamp(r.bT/1.1,0,1);z=Math.sin(p*Math.PI)*22*sc;tw=Math.sin(p*Math.PI*2)*.8}
+ ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,5,13*sc,7*sc,0,0,7);ctx.fill()
+ ctx.translate(0,-z);ctx.rotate(r.ang+tw)
+ let bx=13,by=9.5
+ if(!r.moving){bx=11.5;by=9.5}
+ if(r.mode==='sleep'){bx=11;by=10}
+ if(r.mode==='flop'){bx=16;by=8}
+ if(r.preg&&r.preg.due-s.t<240)by+=1.8
+ const body=c.col,pt=c.pt||body
+ // queue
+ ctx.fillStyle=c.pat==='hima'?pt:'#fbf8f2';ctx.beginPath();ctx.arc(-bx*sc,0,3.6*sc,0,7);ctx.fill()
+ ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(0,0,bx*sc,by*sc,0,0,7);ctx.fill()
+ if(c.ag){ctx.fillStyle='#ffffff22';ctx.beginPath();ctx.ellipse(-1*sc,0,bx*.7*sc,by*.55*sc,0,0,7);ctx.fill()}
+ if(c.pat==='pap'){ctx.fillStyle=pt;ctx.beginPath();ctx.ellipse(-2*sc,0,bx*.75*sc,2.4*sc,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(-4*sc,(r.id%2?5:-5)*sc,2.6*sc,0,7);ctx.fill();ctx.beginPath();ctx.arc(2*sc,(r.id%2?-5:5)*sc,2*sc,0,7);ctx.fill()}
+ const hx=(r.mode==='eat'?13+Math.sin(performance.now()/120)*1:11)*sc
+ const sleepy=r.mode==='sleep'||r.mode==='flop'
+ // oreilles
+ const ear=c.pat?pt:body
+ if(R.lop){ctx.fillStyle=ear;for(const sg of[-1,1]){ctx.beginPath();ctx.ellipse(hx-1*sc,sg*6.5*sc,5*sc,2.5*sc,sg*1.1,0,7);ctx.fill()}}
+ else{ctx.fillStyle=ear;for(const sg of[-1,1]){ctx.beginPath();ctx.ellipse(hx-(sleepy?8:6)*sc,sg*(sleepy?2.4:3.4)*sc,7.5*sc,2.3*sc,sg*(sleepy?.08:.28),0,7);ctx.fill()}
+  if(!c.pat||c.pat==='charlie'){ctx.fillStyle='#e9a9a6aa';for(const sg of[-1,1]){ctx.beginPath();ctx.ellipse(hx-(sleepy?8:6)*sc,sg*(sleepy?2.4:3.4)*sc,5*sc,.9*sc,sg*(sleepy?.08:.28),0,7);ctx.fill()}}}
+ ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(hx,0,6.6*sc,5.6*sc,0,0,7);ctx.fill()
+ if(c.pat==='pap'||c.pat==='charlie'){ctx.fillStyle=pt;ctx.beginPath();ctx.ellipse(hx+3*sc,0,2.6*sc,1.6*sc,0,0,7);ctx.fill()}
+ if(c.pat==='pap'){ctx.beginPath();ctx.arc(hx+1*sc,-3*sc,1.8*sc,0,7);ctx.arc(hx+1*sc,3*sc,1.8*sc,0,7);ctx.fill()}
+ if(c.pat==='hima'){ctx.fillStyle=pt;ctx.beginPath();ctx.ellipse(hx+3.5*sc,0,3*sc,2.4*sc,0,0,7);ctx.fill()}
+ ctx.fillStyle=c.red?'#c2333a':'#1b1410'
+ if(!sleepy){ctx.beginPath();ctx.arc(hx+2*sc,-3.4*sc,1.3*sc,0,7);ctx.arc(hx+2*sc,3.4*sc,1.3*sc,0,7);ctx.fill()}
+ ctx.fillStyle='#e48f93';ctx.beginPath();ctx.arc(hx+6.4*sc,0,1.2*sc,0,7);ctx.fill()
+ ctx.restore()
+ if(r.mode==='sleep'&&Math.floor(performance.now()/900+r.id)%3===0){ctx.fillStyle='#ffffffcc';ctx.font='bold 11px system-ui';ctx.fillText('z',r.x+8,r.y-14)}
+ if(r.sick||r.health<40){ctx.fillStyle=r.sick?'#e2554a':'#f0a04a';ctx.beginPath();ctx.arc(r.x,r.y-18*sc-6,5,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText('!',r.x,r.y-18*sc-3);ctx.textAlign='left'}
+ if(sel===r.id){ctx.strokeStyle='#ffd27a';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(r.x,r.y+2,19*sc+5,13*sc+5,0,0,7);ctx.stroke()}
+}
+
+// ---------- construction ----------
+function canPlace(x,y,w,h){
+ if(x<40||y<40||x+w>WORLD.w-40||y+h>WORLD.h-40)return false
+ return !s.mods.some(m=>x<m.x+m.w+24&&x+w+24>m.x&&y<m.y+m.h+40&&y+h+40>m.y)
+}
+function place(x,y){
+ const T=TYPES[mode.v]
+ if(!canPlace(x,y,T.w,T.h)){toast('Emplacement occupé ou trop près du bord');return}
+ if(!charge(T.cost))return
+ const m=addMod(mode.v,x,y)
+ note(m.name+' construit'+(mode.v==='grange'?'e':'')+'.')
+ if(T.cap){
+  const near=s.mods.filter(o=>o!==m&&TYPES[o.type].cap).sort((a,b)=>dist(a,m)-dist(b,m))[0]
+  if(near)toast('Relie-le avec un tunnel pour qu’il communique avec un autre enclos')
+ }
+ setMode(null);recompute();openMod(m)
+}
+const dist=(a,b)=>Math.hypot(a.x+a.w/2-b.x-b.w/2,a.y+a.h/2-b.y-b.h/2)
+
+// ---------- interface ----------
+function setMode(m){
+ mode=m;$('banner').hidden=!m
+ if(m){$('bannerTxt').textContent=m.t==='build'?'Touche le jardin pour placer : '+TYPES[m.v].name:m.t==='move'?'Touche l’enclos où installer '+byId(m.id).name:'Touche l’enclos à relier à '+mod(m.id).name;closeCard(true)
+  if(m.t==='build'){ghost={x:cam.x-TYPES[m.v].w/2,y:cam.y-TYPES[m.v].h/2}}}
+}
+function bars(r){
+ const b=(l,v,c)=>'<div class=bar>'+l+'<span><i style="width:'+clamp(v,0,100)+'%;background:'+c+'"></i></span>'+Math.round(v)+'</div>'
+ return b('Santé',r.health,r.health>60?'#86c98d':r.health>30?'#f0b44a':'#e2554a')+b('Satiété',r.sat,'#d9bb57')+b('Eau',r.hyd,'#4aa3d8')+b('Bien-être',r.happy,'#e6a0c4')+b('Dents',100-r.teeth,r.teeth>60?'#e2554a':'#cfd8d2')
+}
+function status(r){
+ const a=ageD(r),out=[]
+ if(a<21)out.push('Au nid, tète sa mère')
+ else if(a<WEAN)out.push('Pas encore sevré ('+Math.ceil(WEAN-a)+' j)')
+ if(r.preg)out.push('Gestante · naissance dans '+Math.ceil((r.preg.due-s.t)/24)+' j')
+ if(r.sick)out.push('Malade : '+SICK[r.sick].name)
+ if(r.teeth>60)out.push('Dents trop longues')
+ if(r.neut)out.push(r.sex==='M'?'Castré':'Stérilisée')
+ if(r.vac>s.t)out.push('Vacciné '+Math.ceil((r.vac-s.t)/24)+' j')
+ if(r.lastT>RACES[s.race].heat)out.push('A trop chaud ('+Math.round(r.lastT)+'°)')
+ return out
+}
+function ageTxt(r){const a=ageD(r);return a<60?Math.floor(a)+' jours':a<720?Math.floor(a/30)+' mois':(a/360).toFixed(1).replace('.',',')+' ans'}
+function openRabbit(r){
+ menuMod=null;sel=r.id;const e=$('card');e.hidden=false
+ const a=ageD(r),canAdopt=a>=WEAN&&!r.sick&&!r.preg&&r.health>=50,fr=Object.entries(r.bonds).filter(([,v])=>v>60).map(([id])=>byId(+id)).filter(Boolean)
+ e.innerHTML='<div class=hd><span class=sw style="background:'+r.coat.col+';box-shadow:inset 0 0 0 3px '+(r.coat.pt||r.coat.col)+'"></span><strong>'+esc(r.name)+' '+(r.sex==='M'?'♂':'♀')+'</strong><button data-act=closeCard>✕</button></div>'
+ +'<p>'+esc(r.coat.name)+' · '+ageTxt(r)+' · '+r.pers+' · génération '+r.gen+'<br>'+esc(mod(r.home).name)+(r.father?' · enfant de '+esc(r.father):'')+(fr.length?'<br>Ami'+(fr.length>1?'s':'')+' : '+fr.slice(0,4).map(f=>esc(f.name)).join(', '):'')+'</p>'
+ +'<div id=live></div>'
+ +'<div class=row><button data-act=follow>'+(follow?'Ne plus suivre':'Suivre')+'</button><button data-act=moveR>Déplacer</button>'
+ +'<button data-act=adopt '+(canAdopt?'':'disabled')+'>Adoption<i>+◉ '+price(r)+'</i></button></div>'
+ +'<div class=row><button data-act=vac '+(r.vac>s.t||a<35?'disabled':'')+'>Vacciner<i>◉ '+P.vaccin+'</i></button>'
+ +'<button data-act=neut '+(r.neut||a<120||r.preg?'disabled':'')+'>Stériliser<i>◉ '+P.sterilisation+'</i></button>'
+ +'<button data-act=vet '+((r.sick&&r.sick!=='vhd')||r.teeth>40?'':'disabled')+'>Vétérinaire<i>◉ '+P.veto+'</i></button></div>'
+ +'<p style="font-size:11px">Gènes '+geneText(r.genes)+'</p>'
+ liveCard()
+}
+function liveCard(){
+ const e=$('live');if(!e)return
+ if(sel){const r=byId(sel);if(!r)return;e.innerHTML=bars(r)+'<p>'+(status(r).join(' · ')||'En pleine forme')+'</p>'}
+ else if(menuMod){const m=mod(menuMod);if(m)e.innerHTML=modInfo(m)}
+}
+function closeCard(keep){sel=null;menuMod=null;follow=false;$('card').hidden=true}
+function modInfo(m){
+ const g=G[gmap[m.id]],c=g&&groupCtx(g),R=RACES[s.race],L=[]
+ L.push('Température '+Math.round(m.temp)+' °C'+(TYPES[m.type].cap&&m.temp>R.heat?' · trop chaud !':''))
+ if(c){const here=s.rabbits.filter(r=>r.home===m.id).length;L.push(here+' lapin'+(here>1?'s':'')+' ici · groupe '+(+c.load.toFixed(1))+'/'+c.cap+' places'+(c.crowded?' · surpeuplé':''))}
+ if(m.type!=='grange')L.push((m.type==='parc'?'Propreté':'Litière')+' '+Math.round(100-m.dirt)+' %')
+ if(hasBottle(m))L.push('Biberon '+Math.round(m.water)+' %'+(frozen(m)?' · gelé':''))
+ if(m.type==='parc')L.push('Herbe '+Math.round(m.grass)+' %'+(m.ombre?' · ombre':'')+(m.filet?' · filet':'')+(m.grillage?' · grillage renforcé':''))
+ if(m.veg.length)L.push(m.veg.length+' portions de légumes frais')
+ if(m.type==='clapier')L.push((m.fan?(m.fanBroken?'Ventilateur en panne':'Ventilateur'):'Pas de ventilateur')+(m.paille?' · paille d’hiver':''))
+ if(m.type==='grange')L.push('Foin '+Math.round(s.hay)+' / '+hayCap())
+ return'<p>'+L.join('<br>')+'</p>'
+}
+function openMod(m){
+ sel=null;follow=false;menuMod=m.id;const e=$('card');e.hidden=false
+ const T=TYPES[m.type],se=season(),B=(act,label,cost,dis)=>'<button data-act='+act+(dis?' disabled':'')+'>'+label+(cost!=null?'<i>◉ '+cost+'</i>':'')+'</button>'
+ let h='<div class=hd><strong>'+esc(m.name)+'</strong><button data-act=closeCard>✕</button></div><div id=live></div><div class=row>'
+ if(m.type!=='grange')h+=B('clean','Nettoyer',null)
+ if(T.cap)h+=B('veg','Légumes frais',P.legumes)
+ if(hasBottle(m))h+=B('water1','Remplir l’eau',null)
+ if(m.type==='clapier'){h+=m.fan?(m.fanBroken?B('repair','Réparer le ventilateur',P.reparation):''):B('fan','Ventilateur',P.ventilo);if(!m.paille)h+=B('paille','Paille d’hiver',P.paille,se<2)}
+ if(m.type==='parc'){if(!m.ombre)h+=B('ombre','Voile d’ombrage',P.ombre);if(!m.filet)h+=B('filet','Filet anti-rapaces',P.filet);if(!m.grillage)h+=B('grillage','Grillage renforcé',P.grillage)}
+ if(m.type==='grange')h+=B('buyHay','Acheter du foin',P.foin)
+ if(T.cap)h+=B('linkStart','Relier par tunnel',P.tunnel)
+ if(m.links.length)h+=B('unlink','Couper les tunnels',null)
+ if(T.cap)h+=B('listHere','Voir les lapins',null)
+ h+=B('remove','Démonter',null,s.rabbits.some(r=>r.home===m.id))
+ e.innerHTML=h+'</div>'+(m.type==='clapier'&&!m.paille&&se<2?'<p style="font-size:12px">La paille d’hiver se pose en automne et en hiver.</p>':'')
+ liveCard()
+}
+function moveRabbit(r,m){
+ if(!TYPES[m.type].cap){toast('Les lapins ne vivent pas dans la grange');return}
+ if(ageD(r)<WEAN&&r.mother&&byId(r.mother)){toast('Trop jeune pour quitter sa mère (sevrage à 6 semaines)');return}
+ const kids=s.rabbits.filter(k=>k.mother===r.id&&ageD(k)<WEAN)
+ r.home=m.id;r.timer=0;r.mode='sit';const p=spot(m);r.x=r.tx=p.x;r.y=r.ty=p.y;r.path=[]
+ if(r.nest){r.nest=null;if(kids.some(k=>ageD(k)<21))note('Le nid de '+r.name+' est abandonné : les petits la suivent.')}
+ for(const k of kids){k.home=m.id;k.timer=0;k.path=[];const q=spot(m);k.x=k.tx=q.x;k.y=k.ty=q.y}
+ note(r.name+(kids.length?' et ses '+kids.length+' petits':'')+' → '+m.name+'.')
+}
+function act(a,v,el){
+ const r=sel&&byId(sel),m=menuMod&&mod(menuMod)
+ switch(a){
+ case'level':level=+v;document.querySelectorAll('#levels button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));break
+ case'start':newGame(v,level);$('home').close();fit();renderAll();break
+ case'continue':if(load()){$('home').close();fit();renderAll()}break
+ case'newgame':showHome();break
+ case'zoom':zoomAt(+v,W/2,H/2);break
+ case'fit':fit();break
+ case'rate':speed=+v;if(speed)lastSpeed=speed;renderRates();break
+ case'bank':panel('<h2>Budget</h2><p>Pièces : <b>◉ '+s.money+'</b><br>Gagnées par les adoptions : ◉ '+s.earned+' ('+s.adopted+' lapins adoptés)<br>Demande actuelle : '+Math.round(s.demand*100)+' % (baisse à chaque adoption, remonte avec le temps)</p><p>Naissances : '+s.born+' · Décès : '+s.dead+'</p><p>Foin '+Math.round(s.hay)+' / '+hayCap()+' · Granulés '+Math.round(s.pel)+'</p>');break
+ case'buy':if(v==='foin'){if(s.hay>hayCap()-100){toast('Stock plein : construis une grange à foin');break}if(charge(P.foin)){s.hay=Math.min(hayCap(),s.hay+600);note('Botte de foin achetée.')}}else{if(s.pel>800){toast('Assez de granulés en stock');break}if(charge(P.granules)){s.pel+=300;note('Sac de granulés acheté.')}}break
+ case'buyHay':act('buy','foin');break
+ case'water':for(const q of s.mods)if(hasBottle(q))q.water=100;toast('Biberons remplis');break
+ case'water1':if(m)m.water=100;break
+ case'auto':if(s.autoWater)break;if(charge(P.auto)){s.autoWater=true;note('Abreuvoirs automatiques installés.')}break
+ case'cleanAll':{const d=s.mods.filter(q=>q.type!=='grange'&&q.dirt>5);if(!d.length){toast('Tout est propre');break}d.forEach(q=>q.dirt=0);note('Grand nettoyage ('+d.length+' enclos).')}break
+ case'clean':if(m){m.dirt=0;note(m.name+' nettoyé.')}break
+ case'veg':if(m&&charge(P.legumes)){for(let i=0;i<8;i++)m.veg.push(s.t+48);note('Légumes frais · '+m.name+'.')}break
+ case'fan':if(m&&charge(P.ventilo)){m.fan=true;note('Ventilateur installé · '+m.name+'.')}break
+ case'repair':if(m&&charge(P.reparation)){m.fanBroken=false;note('Ventilateur réparé.')}break
+ case'paille':if(m&&charge(P.paille)){m.paille=true;note('Paille d’hiver · '+m.name+'.')}break
+ case'ombre':case'filet':case'grillage':if(m&&charge(P[a])){m[a]=true;note({ombre:'Voile d’ombrage',filet:'Filet anti-rapaces',grillage:'Grillage renforcé'}[a]+' · '+m.name+'.')}break
+ case'linkStart':if(m)setMode({t:'link',id:m.id});break
+ case'unlink':if(m){for(const l of m.links){const o=mod(l);if(o)o.links=o.links.filter(x=>x!==m.id)}m.links=[];recompute();for(const q of s.rabbits){q.path=[];q.timer=0};note('Tunnels coupés · '+m.name+'.')}break
+ case'remove':if(m&&!s.rabbits.some(q=>q.home===m.id)){for(const l of m.links){const o=mod(l);if(o)o.links=o.links.filter(x=>x!==m.id)}s.mods=s.mods.filter(q=>q!==m);s.money+=Math.floor(TYPES[m.type].cost/2);recompute();note(m.name+' démonté.');closeCard()}break
+ case'listHere':if(m)listPanel(m.id);break
+ case'build':setMode({t:'build',v});break
+ case'cancel':setMode(null);break
+ case'closeCard':closeCard();break
+ case'follow':follow=!follow;if(r)openRabbit(r);break
+ case'moveR':if(r)setMode({t:'move',id:r.id});break
+ case'adopt':if(r){const p=price(r);s.money+=p;s.earned+=p;s.adopted++;s.demand*=.93;s.rabbits=s.rabbits.filter(x=>x!==r);for(const o of s.rabbits)delete o.bonds[r.id];note(r.name+' ('+r.coat.name.toLowerCase()+') part dans une nouvelle famille · +◉ '+p+'.');closeCard()}break
+ case'vac':if(r&&charge(P.vaccin)){r.vac=s.t+360*24;note(r.name+' est vacciné'+(r.sex==='F'?'e':'')+' pour un an.')}break
+ case'neut':if(r&&charge(P.sterilisation)){r.neut=true;note(r.name+' est '+(r.sex==='M'?'castré':'stérilisée')+'.')}break
+ case'vet':if(r&&charge(P.veto)){
+   if(r.sick==='cocci'){r.sick=null;note(r.name+' est soigné de la coccidiose.')}
+   else if(r.sick==='myxo'){if(rand()<.35){r.sick=null;note(r.name+' surmonte la myxomatose !')}else note('Le traitement de '+r.name+' n’a pas suffi.')}
+   if(r.teeth>40){r.teeth=0;note('Dents de '+r.name+' limées.')}
+  }break
+ case'list':listPanel();break
+ case'coll':collPanel();break
+ case'guide':guide();break
+ case'save':if(autosave())toast('Partie sauvegardée');else toast('Sauvegarde impossible dans ce navigateur');break
+ case'closePanel':$('panel').close();break
+ case'pickRabbit':{$('panel').close();const q=byId(+v);if(q){cam.x=q.x;cam.y=q.y;cam.z=Math.max(cam.z,1.2);openRabbit(q)}}break
+ }
+ if(sel&&['vac','neut','vet','follow'].includes(a)){const q=byId(sel);if(q)openRabbit(q)}
+ if(menuMod&&mod(menuMod)&&['clean','veg','fan','repair','paille','ombre','filet','grillage','unlink','water1'].includes(a))openMod(mod(menuMod))
+ renderAll()
+}
+function panel(h){$('panelBody').innerHTML=h;if(!$('panel').open)$('panel').showModal()}
+function listPanel(only){
+ const rs=s.rabbits.filter(r=>!only||r.home===only).sort((a,b)=>a.born-b.born)
+ panel('<h2>Lapins ('+rs.length+')</h2><table class=list><tr><th>Nom</th><th>Âge</th><th>Pelage</th><th>État</th></tr>'+rs.map(r=>'<tr data-act=pickRabbit data-v='+r.id+'><td>'+esc(r.name)+' '+(r.sex==='M'?'♂':'♀')+'</td><td>'+ageTxt(r)+'</td><td><span class=sw style="background:'+r.coat.col+';box-shadow:inset 0 0 0 3px '+(r.coat.pt||r.coat.col)+'"></span>'+esc(r.coat.name)+'</td><td>'+Math.round(r.health)+' %'+(status(r).length?' · '+status(r)[0]:'')+'</td></tr>').join('')+'</table>')
+}
+function collPanel(){
+ const n=ALL_COATS.filter(c=>s.coll[c]).length
+ panel('<h2>Collection de pelages</h2><p>'+n+' / '+ALL_COATS.length+' découverts. Les couleurs viennent de 5 gènes (A, B, C, D, En) hérités de chaque parent : croise tes lapins pour faire apparaître les plus rares (lilas, lynx, himalayen, charlie).</p><div class=coll>'+ALL_COATS.map(c=>{const k=s.coll[c];const base=COATS.find(b=>c===b||c.startsWith(b+' ')||c==='Charlie '+b.toLowerCase());const col=c==='Blanc aux yeux rouges'?'#f5f2ea':c==='Himalayen'?'#f4f0e6':c.includes('papillon')||c.startsWith('Charlie')?'#f6f3ec':COLS[base]
+  return'<div class="'+(k?'':'no')+'"><span class=sw style="background:'+(k?col:'#555')+';box-shadow:inset 0 0 0 3px '+(k?(COLS[base]||'#2b2523'):'#555')+'"></span>'+(k?esc(c)+' · '+k:'???')+'</div>'}).join('')+'</div>')
+}
+function guide(){
+ const R=RACES[s.race]
+ panel('<h2>Guide de l’éleveur</h2><ul>'
+ +'<li><b>Foin d’abord.</b> Un lapin mange surtout du foin : sans lui ses dents poussent trop. Les granulés complètent, l’herbe du parc est gratuite (sauf l’hiver), les légumes rendent heureux mais se gâtent en 2 jours.</li>'
+ +'<li><b>Eau.</b> Les biberons se vident et gèlent en hiver dans les parcs. Remplis-les, ou installe les abreuvoirs automatiques.</li>'
+ +'<li><b>Enclos et tunnels.</b> Les enclos reliés par un tunnel forment un groupe : les lapins y circulent et choisissent l’endroit le plus confortable. Clapier 4 places, parc 6, terrier 3.</li>'
+ +'<li><b>Chaleur.</b> Danger au-dessus de '+R.heat+' °C pour cette race. Le terrier reste frais, le ventilateur refroidit un clapier, le voile d’ombrage aide au parc.</li>'
+ +'<li><b>Froid.</b> Les adultes résistent bien, pas les lapereaux. La paille d’hiver réchauffe le clapier, le nid se fait dans un abri.</li>'
+ +'<li><b>Reproduction.</b> Mâle et femelle adultes (4 mois) dans le même groupe : gestation de 31 jours, nid de poils, sevrage à 6 semaines. Une lapine peut être de nouveau gestante tout de suite. Deux mâles entiers se battent. Sépare, ou stérilise.</li>'
+ +'<li><b>Santé.</b> Litière sale ou surpopulation : coccidiose. Été et automne : myxomatose via les moustiques. Le vaccin (1 an) protège de la myxomatose et de la maladie hémorragique.</li>'
+ +'<li><b>Prédateurs.</b> Un rapace peut emporter un lapereau dans un parc sans abri ni filet. Un renard rôde parfois la nuit autour d’un parc : touche-le avant la fin du cercle pour le chasser, ou installe un grillage renforcé.</li>'
+ +'<li><b>Adoption.</b> Les lapins sevrés et en bonne santé partent dans une famille contre des pièces. Les pelages rares rapportent plus, et la demande baisse si tu en places trop d’un coup.</li>'
+ +'<li><b>Commandes.</b> Glisse pour te déplacer, pince ou molette pour zoomer, touche un lapin ou un enclos pour ses options. Espace met en pause.</li></ul>')
+}
+function renderRates(){$('rates').innerHTML=['⏸','×¼','×½','×1','×2','×3'].map((l,i)=>'<button data-act=rate data-v='+i+' class="'+(speed===i?'on':'')+'">'+l+'</button>').join('')}
+let logDirty=true
+function alerts(){
+ const A=[],R=RACES[s.race],n=s.rabbits.reduce((a,r)=>a+clamp(ageD(r)/120,.15,1),0),days=n?s.hay/(n*12):99
+ if(s.hay<1)A.push(['Plus de foin ! Achète une botte.'])
+ else if(days<2)A.push(['Foin : moins de 2 jours de stock'])
+ if(s.pel<1)A.push(['Plus de granulés'])
+ for(const g of G){
+  const c=groupCtx(g);if(!c.rs.length)continue
+  if(!c.water)A.push(['Pas d’eau pour '+g.map(m=>m.name).join(' + '),g[0].id])
+  if(c.crowded)A.push(['Surpopulation : '+(+c.load.toFixed(1))+'/'+c.cap+' places ('+g[0].name+')',g[0].id])
+  const am=c.rs.filter(r=>r.sex==='M'&&!r.neut&&ageD(r)>=100)
+  if(am.length>1)A.push([am.length+' mâles entiers ensemble : bagarres',g[0].id])
+  for(const m of g){if(m.dirt>60)A.push([m.name+' : litière sale',m.id]);if(m.temp>R.heat)A.push([m.name+' : '+Math.round(m.temp)+' °C, trop chaud',m.id]);if(m.fanBroken)A.push([m.name+' : ventilateur en panne',m.id])}
+ }
+ const sick=s.rabbits.filter(r=>r.sick).length;if(sick)A.push([sick+' lapin'+(sick>1?'s':'')+' malade'+(sick>1?'s':'')])
+ const teeth=s.rabbits.filter(r=>r.teeth>60).length;if(teeth)A.push([teeth+' lapin'+(teeth>1?'s':'')+' aux dents trop longues'])
+ if(!s.rabbits.length)A.push(['Il n’y a plus de lapins. Lance une nouvelle partie.'])
+ return A
+}
+function renderAll(){
+ if(!s)return
+ const R=RACES[s.race],d=dayN()
+ $('race').textContent=R.name+' · niveau '+(s.level||2)
+ $('wallet').textContent='◉ '+s.money
+ $('when').innerHTML='An '+(Math.floor(d/360)+1)+' · '+SEASONS[season()]+' J'+(d%90+1)+'<br>'+hour()+' h · '+Math.round(s.amb)+' °C'+(s.wave?' · canicule':'')+(s.snap?' · grand froid':'')
+ const ad=s.rabbits.filter(r=>ageD(r)>=WEAN).length,kits=s.rabbits.length-ad,pr=s.rabbits.filter(r=>r.preg).length
+ const n=s.rabbits.reduce((a,r)=>a+clamp(ageD(r)/120,.15,1),0)
+ $('nums').innerHTML=[['Adultes',ad],['Lapereaux',kits],['Gestantes',pr],['Foin',Math.round(s.hay)],['≈ jours',n?Math.floor(s.hay/(n*12)):'—'],['Granulés',Math.round(s.pel)],['Adoptés',s.adopted],['Pelages',ALL_COATS.filter(c=>s.coll[c]).length+'/'+ALL_COATS.length],['Demande',Math.round(s.demand*100)+'%']].map(([l,v])=>'<div><b>'+v+'</b>'+l+'</div>').join('')
+ const A=alerts()
+ $('alerts').innerHTML=A.length?A.map(([t,id])=>'<div'+(id?' data-act=focusMod data-v='+id:'')+'>'+esc(t)+'</div>').join(''):'<div class=ok>Tout va bien au clapier.</div>'
+ if(logDirty){$('log').innerHTML=s.log.map(esc).join('<br>');logDirty=false}
+ $('autoBtn').disabled=s.autoWater;if(s.autoWater)$('autoBtn').textContent='Abreuvoirs auto ✓'
+ liveCard()
+}
+
+// ---------- caméra & entrées ----------
+function resize(){const b=cv.getBoundingClientRect();W=b.width;H=b.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr}
+const ro=new ResizeObserver(resize);ro.observe(cv)
+function toWorld(x,y){return{x:(x-W/2)/cam.z+cam.x,y:(y-H/2)/cam.z+cam.y}}
+function zoomAt(f,sx,sy){const p=toWorld(sx,sy);cam.z=clamp(cam.z*f,.2,3);cam.x=p.x-(sx-W/2)/cam.z;cam.y=p.y-(sy-H/2)/cam.z}
+function fit(){
+ if(!s||!s.mods.length)return
+ const x0=Math.min(...s.mods.map(m=>m.x))-80,y0=Math.min(...s.mods.map(m=>m.y))-80,x1=Math.max(...s.mods.map(m=>m.x+m.w))+80,y1=Math.max(...s.mods.map(m=>m.y+m.h))+80
+ resize();cam.x=(x0+x1)/2;cam.y=(y0+y1)/2;cam.z=clamp(Math.min(W/(x1-x0),H/(y1-y0)),W<600?.6:.2,2.2);follow=false
+}
+const ptr=new Map();let tap=null,pin=null
+const pos=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);ptr.set(e.pointerId,p)
+ if(ptr.size===1)tap={...p,t:performance.now(),moved:false}
+ else if(ptr.size===2){tap=null;const[a,b]=[...ptr.values()];pin={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.z,w:toWorld((a.x+b.x)/2,(a.y+b.y)/2)}}})
+cv.addEventListener('pointermove',e=>{const p=pos(e)
+ if(mode&&mode.t==='build'&&e.pointerType==='mouse'){const w=toWorld(p.x,p.y),T=TYPES[mode.v];ghost={x:Math.round(w.x-T.w/2),y:Math.round(w.y-T.h/2)}}
+ const o=ptr.get(e.pointerId);if(!o)return
+ if(ptr.size===1){if(tap&&Math.hypot(p.x-tap.x,p.y-tap.y)>9)tap.moved=true;if(!tap||tap.moved){cam.x-=(p.x-o.x)/cam.z;cam.y-=(p.y-o.y)/cam.z;follow=false}}
+ ptr.set(e.pointerId,p)
+ if(ptr.size===2&&pin){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;cam.z=clamp(pin.z*d/pin.d,.2,3);cam.x=pin.w.x-(mx-W/2)/cam.z;cam.y=pin.w.y-(my-H/2)/cam.z}})
+const up=e=>{const p=pos(e);if(tap&&!tap.moved&&ptr.size===1)onTap(toWorld(p.x,p.y));ptr.delete(e.pointerId);if(ptr.size<2)pin=null;if(!ptr.size)tap=null}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);pin=null;tap=null})
+cv.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(e.deltaY<0?1.12:1/1.12,p.x,p.y)},{passive:false})
+function onTap(w){
+ if(!s)return
+ if(fx.fox&&!fx.fox.flee&&!(mode&&mode.t==='build')&&Math.hypot(w.x-fx.fox.x,w.y-fx.fox.y)<Math.max(50,34/cam.z)){chaseFox();renderAll();return}
+ if(mode&&mode.t==='build'){const T=TYPES[mode.v]
+  if(ghost&&w.x>=ghost.x&&w.x<=ghost.x+T.w&&w.y>=ghost.y&&w.y<=ghost.y+T.h){place(ghost.x,ghost.y);return}
+  ghost={x:Math.round(w.x-T.w/2),y:Math.round(w.y-T.h/2)}
+  toast(canPlace(ghost.x,ghost.y,T.w,T.h)?'Touche le cadre pour confirmer':'Emplacement occupé ou trop près du bord');return}
+ const m=s.mods.find(q=>w.x>=q.x&&w.x<=q.x+q.w&&w.y>=q.y-30&&w.y<=q.y+q.h)
+ if(mode&&mode.t==='move'){const r=byId(mode.id);if(m&&r){moveRabbit(r,m);setMode(null);openRabbit(r)}else toast('Touche un enclos');renderAll();return}
+ if(mode&&mode.t==='link'){const a=mod(mode.id);if(m&&a&&m!==a&&TYPES[m.type].cap){if(dist(a,m)>650){toast('Trop loin pour un tunnel');return}if(a.links.includes(m.id)){toast('Déjà reliés');return}if(charge(P.tunnel)){link(a,m);recompute();note('Tunnel creusé entre '+a.name+' et '+m.name+'.')}setMode(null);openMod(a)}else toast('Touche un autre enclos');renderAll();return}
+ const rad=Math.max(16,24/cam.z)
+ const r=s.rabbits.map(q=>[q,Math.hypot(q.x-w.x,q.y-w.y)]).filter(([,d])=>d<rad).sort((a,b)=>a[1]-b[1])[0]
+ if(r){openRabbit(r[0]);return}
+ if(m){openMod(m);return}
+ closeCard()
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return
+ if(b.dataset.act==='focusMod'){const m=mod(+b.dataset.v);if(m){cam.x=m.x+m.w/2;cam.y=m.y+m.h/2;cam.z=Math.max(cam.z,.9);openMod(m)}return}
+ act(b.dataset.act,b.dataset.v,b)})
+addEventListener('keydown',e=>{if(!s||$('panel').open||$('home').open)return;if(e.code==='Space'){e.preventDefault();speed=speed?0:lastSpeed;renderRates()}else if(e.key==='Escape'){setMode(null);closeCard()}else if(e.key==='v')fit()})
+
+// ---------- sauvegarde ----------
+const KEY='clapier-save-v1'
+function autosave(){try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(e){return false}}
+function hasSave(){try{return !!localStorage.getItem(KEY)}catch(e){return false}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1){s=d;recompute();logDirty=true;return true}}catch(e){}toast('Aucune sauvegarde lisible');return false}
+function showHome(){$('contBtn').hidden=!hasSave();if(!$('home').open)$('home').showModal()}
+
+// ---------- boucle ----------
+let last=performance.now(),uiT=0
+function loop(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now
+ if(s){
+  if(speed){s.acc=(s.acc||0)+dt*SPEEDS[speed];let n=0;while(s.acc>=1&&n<12){s.acc--;hourTick();n++}if(n===12)s.acc=0}
+  const md=MOVE[speed]*dt
+  for(const r of s.rabbits)animate(r,md)
+  if(fx.hawk){fx.hawk.t+=dt;if(fx.hawk.t>5)fx.hawk=null}
+  if(fx.fox&&speed)foxMove(dt)
+  if(follow&&sel){const r=byId(sel);if(r){cam.x+=(r.x-cam.x)*.1;cam.y+=(r.y-cam.y)*.1}}
+  if(W)draw()
+  uiT+=dt;if(uiT>.35){uiT=0;renderAll()}
+ }
+ requestAnimationFrame(loop)
+}
+function start(data){
+ renderRates()
+ if(data&&data.v===1&&data.rabbits){s=data;recompute();resize();fit();renderAll()}
+ else showHome()
+ requestAnimationFrame(loop)
+}
+window.claude?.hot?.snapshot?.(()=>s||{})
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null)
+}
+</script>
+</body></html>
